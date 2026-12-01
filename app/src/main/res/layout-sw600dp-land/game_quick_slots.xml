@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quickSlotsPanel"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="0dp"
+    android:orientation="vertical">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnQuickSlot1"
+        style="@style/Widget.Els.GameQuickItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:enabled="false"
+        android:text="@string/quick_slot_empty" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnQuickSlot2"
+        style="@style/Widget.Els.GameQuickItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:enabled="false"
+        android:text="@string/quick_slot_empty" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnQuickSlot3"
+        style="@style/Widget.Els.GameQuickItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/quick_slot_bag_items" />
+
+</LinearLayout>

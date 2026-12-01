@@ -21,6 +21,9 @@ public final class AppSettingsManager {
     private static final String KEY_LANGUAGE = "language";
     private static final String KEY_ITEM_MODE_ENABLED = "item_mode_enabled";
     private static final String KEY_LINE_CLEAR_HAPTICS_ENABLED = "line_clear_haptics_enabled";
+    private static final String KEY_GAME_ONE_HANDED = "game_one_handed";
+    private static final String KEY_GAME_LEFT_HAND = "game_left_hand";
+    private static final String KEY_GAME_SEPARATE_DROP = "game_separate_drop";
     private static final String KEY_COINS = "coins";
     private static final String KEY_HIGH_SCORE = "high_score";
     private static final String KEY_QUICK_SLOTS = "quick_slots";
@@ -154,6 +157,30 @@ public final class AppSettingsManager {
 
     public static void setLineClearHapticsEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_LINE_CLEAR_HAPTICS_ENABLED, enabled).apply();
+    }
+
+    public static boolean isGameOneHanded(Context context) {
+        return prefs(context).getBoolean(KEY_GAME_ONE_HANDED, false);
+    }
+
+    public static void setGameOneHanded(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_GAME_ONE_HANDED, enabled).apply();
+    }
+
+    public static boolean isGameLeftHanded(Context context) {
+        return prefs(context).getBoolean(KEY_GAME_LEFT_HAND, false);
+    }
+
+    public static void setGameLeftHanded(Context context, boolean leftHanded) {
+        prefs(context).edit().putBoolean(KEY_GAME_LEFT_HAND, leftHanded).apply();
+    }
+
+    public static boolean isGameDropSeparate(Context context) {
+        return prefs(context).getBoolean(KEY_GAME_SEPARATE_DROP, true);
+    }
+
+    public static void setGameDropSeparate(Context context, boolean separate) {
+        prefs(context).edit().putBoolean(KEY_GAME_SEPARATE_DROP, separate).apply();
     }
 
     public static int getCoins(Context context) {

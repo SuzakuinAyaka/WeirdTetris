@@ -12,24 +12,31 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.PopupMenu;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.GravityCompat;
+import androidx.core.view.ViewCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.lifecycle.Lifecycle;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import com.example.els.R;
 import com.example.els.core.AppSettingsManager;
-import com.example.els.core.UiUtils;
 import com.example.els.game.GameConstants;
 import com.example.els.game.Tetromino;
 import com.example.els.ui.base.BaseActivity;
@@ -42,15 +49,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 
 public class GameActivity extends BaseActivity {
     private final Handler gameHandler = new Handler(Looper.getMainLooper());
     private final Runnable tickRunnable = this::onGameTick;
     private static final long HORIZONTAL_MOVE_INITIAL_DELAY_MS = 180L;
     private static final long HORIZONTAL_MOVE_REPEAT_DELAY_MS = 70L;
+    private static final long SOFT_DROP_TAP_DURATION_MS = 180L;
+    private static final long SOFT_DROP_DOUBLE_TAP_INTERVAL_MS = 320L;
     private static final long COIN_INCOME_HINT_DURATION_MS = 1200L;
-    private static final long SOFT_DROP_DOUBLE_TAP_WINDOW_MS = 320L;
-    private static final long SOFT_DROP_TAP_MAX_DURATION_MS = 180L;
     private static final String STATE_BOARD = "state_board";
     private static final String STATE_HAS_CURRENT_PIECE = "state_has_current_piece";
     private static final String STATE_CURRENT_TYPE = "state_current_type";
@@ -70,6 +78,7 @@ public class GameActivity extends BaseActivity {
     private static final String STATE_ELAPSED_MS = "state_elapsed_ms";
     private static final String STATE_QUICK_SLOTS = "state_quick_slots";
     private static final String STATE_SHOW_ROTATION_PAUSE_DIALOG = "state_show_rotation_pause_dialog";
+    private static final String STATE_SHOW_PAUSE_MENU = "state_show_pause_menu";
 
     private final int[][] board = new int[GameConstants.BOARD_ROWS][GameConstants.BOARD_COLS];
 
@@ -79,17 +88,13 @@ public class GameActivity extends BaseActivity {
     private TextView tvCoinIncomeHint;
     private TextView tvScore;
     private TextView tvHighScore;
-    private TextView tvLevel;
-    private TextView tvLines;
-    private TextView tvMode;
+    private TextView tvProgress;
     private TextView tvFreezeHint;
     private View quickSlotsPanel;
 
     private Button btnQuick1;
     private Button btnQuick2;
     private Button btnQuick3;
-    private Button btnQuickCount1;
-    private Button btnQuickCount2;
     private Button btnOpenShop;
     private Button btnOpenDrawerShop;
 
@@ -116,17 +121,17 @@ public class GameActivity extends BaseActivity {
     private boolean paused;
     private boolean gameOver;
     private boolean softDrop;
-    private boolean exitConfirmShowing;
-    private boolean rotationPauseShowing;
+    private boolean pauseMenuShowing;
 
     private long startTimeMs;
+    private long pausedAtMs;
     private long freezeUntilMs;
     private long coinBoostUntilMs;
 
     private String[] quickSlots = new String[GameConstants.MAX_QUICK_SLOTS];
     private int horizontalMoveDirection;
-    private long softDropPressDownMs;
-    private long lastSoftDropTapUpMs;
+    private long lastSoftDropTapMs;
+    private long pieceSpawnUptimeMs;
     private final Runnable hideCoinIncomeHintRunnable = () -> {
         if (tvCoinIncomeHint != null) {
             tvCoinIncomeHint.setVisibility(View.INVISIBLE);
@@ -142,6 +147,16 @@ public class GameActivity extends BaseActivity {
                 renderGame();
             }
             gameHandler.postDelayed(this, HORIZONTAL_MOVE_REPEAT_DELAY_MS);
+        }
+    };
+    private final OnBackPressedCallback gameBackCallback = new OnBackPressedCallback(true) {
+        @Override
+        public void handleOnBackPressed() {
+            if (drawerLayout != null && drawerLayout.isDrawerVisible(GravityCompat.START)) {
+                drawerLayout.closeDrawer(GravityCompat.START);
+            } else {
+                showPauseMenu(false);
+            }
         }
     };
 
@@ -172,17 +187,13 @@ public class GameActivity extends BaseActivity {
 
         bindViews();
         bindActions();
-        boolean shouldShowRotationPauseDialog = false;
+        getOnBackPressedDispatcher().addCallback(this, gameBackCallback);
         if (savedInstanceState != null && restoreGameState(savedInstanceState)) {
-            shouldShowRotationPauseDialog = savedInstanceState.getBoolean(
-                    STATE_SHOW_ROTATION_PAUSE_DIALOG,
-                    false
-            );
+            gameBackCallback.setEnabled(!gameOver);
             renderGame();
-            if (shouldShowRotationPauseDialog && !gameOver) {
-                showRotationPauseDialog();
-            } else if (!gameOver && !exitConfirmShowing && !rotationPauseShowing) {
-                scheduleNextTick();
+            boolean rotated = savedInstanceState.getBoolean(STATE_SHOW_ROTATION_PAUSE_DIALOG);
+            if (rotated || savedInstanceState.getBoolean(STATE_SHOW_PAUSE_MENU)) {
+                showPauseMenu(rotated);
             }
         } else {
             startNewGame();
@@ -207,18 +218,9 @@ public class GameActivity extends BaseActivity {
         quickSlots = AppSettingsManager.getQuickSlots(this);
         updateQuickSlotPanel();
         updateInfoViews();
-        if (!gameOver && !exitConfirmShowing && !rotationPauseShowing) {
+        if (canResumeGame()) {
             resumeGame();
         }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (!gameOver) {
-            showExitConfirmDialog();
-            return;
-        }
-        super.onBackPressed();
     }
 
     private void persistGameState(@NonNull Bundle outState) {
@@ -239,10 +241,11 @@ public class GameActivity extends BaseActivity {
         outState.putInt(STATE_MATCH_COINS_EARNED, matchCoinsEarned);
         outState.putBoolean(STATE_GAME_OVER, gameOver);
         outState.putBoolean(STATE_PAUSED, paused);
+        outState.putBoolean(STATE_SHOW_PAUSE_MENU, pauseMenuShowing);
         outState.putStringArray(STATE_QUICK_SLOTS, quickSlots);
         outState.putBoolean(STATE_SHOW_ROTATION_PAUSE_DIALOG, isChangingConfigurations() && !gameOver);
 
-        long now = SystemClock.elapsedRealtime();
+        long now = gameTimeNow();
         outState.putLong(STATE_FREEZE_REMAIN_MS, Math.max(0L, freezeUntilMs - now));
         outState.putLong(STATE_COIN_BOOST_REMAIN_MS, Math.max(0L, coinBoostUntilMs - now));
         outState.putLong(STATE_ELAPSED_MS, Math.max(0L, now - startTimeMs));
@@ -267,12 +270,8 @@ public class GameActivity extends BaseActivity {
         matchCoinsEarned = savedInstanceState.getInt(STATE_MATCH_COINS_EARNED, 0);
         gameOver = savedInstanceState.getBoolean(STATE_GAME_OVER, false);
         paused = savedInstanceState.getBoolean(STATE_PAUSED, false);
-        exitConfirmShowing = false;
-        rotationPauseShowing = false;
         softDrop = false;
         stopHorizontalMoveRepeat();
-        softDropPressDownMs = 0L;
-        lastSoftDropTapUpMs = 0L;
         gameHandler.removeCallbacks(hideCoinIncomeHintRunnable);
         if (tvCoinIncomeHint != null) {
             tvCoinIncomeHint.setText("");
@@ -280,6 +279,7 @@ public class GameActivity extends BaseActivity {
         }
 
         long now = SystemClock.elapsedRealtime();
+        pausedAtMs = paused ? now : 0L;
         freezeUntilMs = now + savedInstanceState.getLong(STATE_FREEZE_REMAIN_MS, 0L);
         coinBoostUntilMs = now + savedInstanceState.getLong(STATE_COIN_BOOST_REMAIN_MS, 0L);
         long elapsedMs = Math.max(0L, savedInstanceState.getLong(STATE_ELAPSED_MS, 0L));
@@ -343,14 +343,14 @@ public class GameActivity extends BaseActivity {
         tvCoinIncomeHint = findViewById(R.id.tvCoinIncomeHint);
         tvScore = findViewById(R.id.tvGameScore);
         tvHighScore = findViewById(R.id.tvGameHighScore);
-        tvLevel = findViewById(R.id.tvGameLevel);
-        tvLines = findViewById(R.id.tvGameLines);
-        tvMode = findViewById(R.id.tvGameMode);
+        tvProgress = findViewById(R.id.tvGameProgress);
+        TextView modeLabel = findViewById(R.id.tvGameMode);
+        boolean challenge = GameConstants.MODE_CHALLENGE.equals(mode);
+        modeLabel.setText(challenge ? R.string.game_mode_challenge_short : R.string.game_mode_endless_short);
+        modeLabel.setContentDescription(getString(challenge ? R.string.mode_challenge : R.string.mode_endless));
         tvFreezeHint = findViewById(R.id.tvFreezeHint);
 
         quickSlotsPanel = findViewById(R.id.quickSlotsPanel);
-        btnQuickCount1 = findViewById(R.id.btnQuickCount1);
-        btnQuickCount2 = findViewById(R.id.btnQuickCount2);
         btnQuick1 = findViewById(R.id.btnQuickSlot1);
         btnQuick2 = findViewById(R.id.btnQuickSlot2);
         btnQuick3 = findViewById(R.id.btnQuickSlot3);
@@ -361,59 +361,45 @@ public class GameActivity extends BaseActivity {
         tvDrawerCoins = findViewById(R.id.tvDrawerCoins);
     }
 
-    private void bindActions() {
-        View leftButton = findViewById(R.id.btnMoveLeft);
-        View rightButton = findViewById(R.id.btnMoveRight);
+    private void bindGameControls() {
+        FrameLayout host = findViewById(R.id.gameControlsHost);
+        boolean oneHanded = AppSettingsManager.isGameOneHanded(this);
+        View controls = getLayoutInflater().inflate(
+                oneHanded ? R.layout.game_controls_one_handed : R.layout.game_controls, host, false);
+        if (oneHanded) {
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) controls.getLayoutParams();
+            params.gravity = AppSettingsManager.isGameLeftHanded(this) ? Gravity.START : Gravity.END;
+        }
+        host.removeAllViews();
+        host.addView(controls);
 
-        leftButton.setOnClickListener(v -> moveHorizontallyOnce(-1));
-        rightButton.setOnClickListener(v -> moveHorizontallyOnce(1));
-
-        leftButton.setOnTouchListener((v, event) -> handleHorizontalMoveTouch(event, -1));
-        rightButton.setOnTouchListener((v, event) -> handleHorizontalMoveTouch(event, 1));
+        bindHorizontalControl(R.id.btnMoveLeft, -1);
+        bindHorizontalControl(R.id.btnMoveRight, 1);
         findViewById(R.id.btnRotate).setOnClickListener(v -> {
             if (!paused && !gameOver) {
+                lastSoftDropTapMs = 0L;
                 rotatePiece();
             }
         });
-        View downButton = findViewById(R.id.btnSoftDrop);
-        downButton.setOnTouchListener((v, event) -> {
-            if (gameOver) {
-                return false;
-            }
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                softDropPressDownMs = SystemClock.elapsedRealtime();
-                softDrop = true;
-                scheduleNextTick();
+        View down = findViewById(R.id.btnSoftDrop);
+        View drop = findViewById(R.id.btnHardDrop);
+        boolean separateDrop = AppSettingsManager.isGameDropSeparate(this);
+        bindHoldControl(down, this::moveDownOnce, () -> setSoftDrop(true), () -> setSoftDrop(false),
+                separateDrop ? null : this::finishCombinedDropGesture);
+        drop.setVisibility(separateDrop ? View.VISIBLE : View.GONE);
+        if (separateDrop) {
+            drop.setOnClickListener(v -> hardDropCurrentPiece());
+        } else {
+            ViewCompat.addAccessibilityAction(down, getString(R.string.game_hard_drop), (view, arguments) -> {
+                hardDropCurrentPiece();
                 return true;
-            }
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                softDrop = false;
-                scheduleNextTick();
+            });
+        }
+    }
 
-                if (action == MotionEvent.ACTION_UP && !paused && !gameOver) {
-                    long now = SystemClock.elapsedRealtime();
-                    long pressDuration = now - softDropPressDownMs;
-                    if (pressDuration <= SOFT_DROP_TAP_MAX_DURATION_MS) {
-                        if (lastSoftDropTapUpMs > 0
-                                && now - lastSoftDropTapUpMs <= SOFT_DROP_DOUBLE_TAP_WINDOW_MS) {
-                            lastSoftDropTapUpMs = 0L;
-                            hardDropCurrentPiece();
-                            return true;
-                        }
-                        lastSoftDropTapUpMs = now;
-                    } else {
-                        lastSoftDropTapUpMs = 0L;
-                    }
-                } else {
-                    lastSoftDropTapUpMs = 0L;
-                }
-                return true;
-            }
-            return false;
-        });
-
-        findViewById(R.id.btnExitGame).setOnClickListener(v -> showExitConfirmDialog());
+    private void bindActions() {
+        bindGameControls();
+        findViewById(R.id.btnPauseGame).setOnClickListener(v -> showPauseMenu(false));
 
         btnOpenShop.setOnClickListener(v -> {
             if (!itemModeEnabled) {
@@ -436,6 +422,25 @@ public class GameActivity extends BaseActivity {
         }
 
         if (drawerLayout != null) {
+            if (!itemModeEnabled) {
+                drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+            }
+            drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+                @Override
+                public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
+                    if (slideOffset > 0 && !paused) {
+                        pauseGame();
+                    }
+                }
+
+                @Override
+                public void onDrawerClosed(@NonNull View drawerView) {
+                    if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)
+                            && canResumeGame()) {
+                        resumeGame();
+                    }
+                }
+            });
             View btnDrawerLine = findViewById(R.id.btnDrawerBuyLineClear);
             View btnDrawerBomb = findViewById(R.id.btnDrawerBuyBomb);
             View btnDrawerFreeze = findViewById(R.id.btnDrawerBuyFreeze);
@@ -465,28 +470,58 @@ public class GameActivity extends BaseActivity {
     }
 
     private void moveHorizontallyOnce(int direction) {
+        lastSoftDropTapMs = 0L;
         if (!paused && !gameOver && movePiece(0, direction)) {
             renderGame();
         }
     }
 
-    private boolean handleHorizontalMoveTouch(MotionEvent event, int direction) {
-        if (gameOver) {
-            return false;
-        }
-        int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN) {
-            startHorizontalMoveRepeat(direction);
-            return true;
-        }
-        if (action == MotionEvent.ACTION_MOVE) {
-            return true;
-        }
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            stopHorizontalMoveRepeat();
-            return true;
-        }
-        return false;
+    private void bindHorizontalControl(int viewId, int direction) {
+        bindHoldControl(findViewById(viewId), () -> moveHorizontallyOnce(direction),
+                () -> startHorizontalMoveRepeat(direction),
+                () -> {
+                    if (horizontalMoveDirection == direction) {
+                        stopHorizontalMoveRepeat();
+                    }
+                }, null);
+    }
+
+    private void bindHoldControl(View button, Runnable tap, Runnable startHold, Runnable stopHold,
+                                 @Nullable BiConsumer<View, MotionEvent> finishHold) {
+        int touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
+        button.setOnClickListener(v -> tap.run());
+        button.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    if (paused || gameOver) {
+                        return false;
+                    }
+                    view.drawableHotspotChanged(event.getX(), event.getY());
+                    view.setPressed(true);
+                    view.performClick();
+                    startHold.run();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (view.isPressed() && (event.getX() < -touchSlop
+                            || event.getX() >= view.getWidth() + touchSlop
+                            || event.getY() < -touchSlop
+                            || event.getY() >= view.getHeight() + touchSlop)) {
+                        view.setPressed(false);
+                        stopHold.run();
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (finishHold != null) {
+                        finishHold.accept(view, event);
+                    }
+                    view.setPressed(false);
+                    stopHold.run();
+                    return true;
+                default:
+                    return true;
+            }
+        });
     }
 
     private void startHorizontalMoveRepeat(int direction) {
@@ -495,7 +530,6 @@ public class GameActivity extends BaseActivity {
         }
         horizontalMoveDirection = direction;
         gameHandler.removeCallbacks(horizontalMoveRunnable);
-        moveHorizontallyOnce(direction);
         gameHandler.postDelayed(horizontalMoveRunnable, HORIZONTAL_MOVE_INITIAL_DELAY_MS);
     }
 
@@ -503,6 +537,37 @@ public class GameActivity extends BaseActivity {
         horizontalMoveDirection = 0;
         gameHandler.removeCallbacks(horizontalMoveRunnable);
     }
+
+    private void moveDownOnce() {
+        if (!paused && !gameOver && SystemClock.elapsedRealtime() >= freezeUntilMs
+                && movePiece(1, 0)) {
+            renderGame();
+        }
+    }
+
+    private void setSoftDrop(boolean enabled) {
+        if (softDrop != enabled) {
+            softDrop = enabled;
+            scheduleNextTick();
+        }
+    }
+
+    private void finishCombinedDropGesture(View view, MotionEvent event) {
+        long releasedAt = event.getEventTime();
+        long pressedAt = event.getDownTime();
+        if (paused || gameOver || event.getActionMasked() != MotionEvent.ACTION_UP || !view.isPressed()
+                || pressedAt < pieceSpawnUptimeMs || releasedAt - pressedAt > SOFT_DROP_TAP_DURATION_MS) {
+            lastSoftDropTapMs = 0L;
+            return;
+        }
+        if (lastSoftDropTapMs > 0L && releasedAt - lastSoftDropTapMs <= SOFT_DROP_DOUBLE_TAP_INTERVAL_MS) {
+            lastSoftDropTapMs = 0L;
+            hardDropCurrentPiece();
+        } else {
+            lastSoftDropTapMs = releasedAt;
+        }
+    }
+
     private void startNewGame() {
         for (int r = 0; r < GameConstants.BOARD_ROWS; r++) {
             Arrays.fill(board[r], 0);
@@ -523,12 +588,10 @@ public class GameActivity extends BaseActivity {
         coinBoostUntilMs = 0L;
         softDrop = false;
         stopHorizontalMoveRepeat();
-        softDropPressDownMs = 0L;
-        lastSoftDropTapUpMs = 0L;
         gameOver = false;
+        gameBackCallback.setEnabled(true);
         paused = false;
-        exitConfirmShowing = false;
-        rotationPauseShowing = false;
+        pauseMenuShowing = false;
         startTimeMs = SystemClock.elapsedRealtime();
 
         quickSlots = AppSettingsManager.getQuickSlots(this);
@@ -622,23 +685,47 @@ public class GameActivity extends BaseActivity {
     }
 
     private void pauseGame() {
+        if (!paused) {
+            pausedAtMs = SystemClock.elapsedRealtime();
+        }
         paused = true;
         softDrop = false;
+        lastSoftDropTapMs = 0L;
         stopHorizontalMoveRepeat();
         gameHandler.removeCallbacks(tickRunnable);
-        softDropPressDownMs = 0L;
-        lastSoftDropTapUpMs = 0L;
+    }
+
+    private boolean canResumeGame() {
+        return !gameOver && !pauseMenuShowing
+                && (drawerLayout == null || !drawerLayout.isDrawerVisible(GravityCompat.START));
+    }
+
+    private long gameTimeNow() {
+        return paused ? pausedAtMs : SystemClock.elapsedRealtime();
     }
 
     private void resumeGame() {
         if (gameOver) {
             return;
         }
+        if (paused) {
+            long pauseDuration = SystemClock.elapsedRealtime() - pausedAtMs;
+            startTimeMs += pauseDuration;
+            if (freezeUntilMs > pausedAtMs) {
+                freezeUntilMs += pauseDuration;
+            }
+            if (coinBoostUntilMs > pausedAtMs) {
+                coinBoostUntilMs += pauseDuration;
+            }
+        }
         paused = false;
+        updateInfoViews();
         scheduleNextTick();
     }
 
     private boolean spawnNextPiece() {
+        lastSoftDropTapMs = 0L;
+        pieceSpawnUptimeMs = SystemClock.uptimeMillis();
         currentPiece = new Tetromino(nextPieceType);
         currentPiece.row = 0;
         currentPiece.col = nextPieceType == Tetromino.TYPE_BOMB ? GameConstants.BOARD_COLS / 2 : 3;
@@ -849,7 +936,8 @@ public class GameActivity extends BaseActivity {
             if (count <= 0) {
                 continue;
             }
-            String title = getString(GameConstants.getItemNameRes(itemId)) + "(" + count + ")";
+            String title = getString(R.string.game_item_quantity,
+                    getString(GameConstants.getItemNameRes(itemId)), count);
             popupMenu.getMenu().add(0, menuId, menuId, title);
             availableItems.add(itemId);
             menuId++;
@@ -1042,7 +1130,7 @@ public class GameActivity extends BaseActivity {
         quickSlotsPanel.setVisibility(visibility);
         btnOpenShop.setVisibility(visibility);
         if (btnOpenDrawerShop != null) {
-            btnOpenDrawerShop.setVisibility(itemModeEnabled && UiUtils.isTablet(this) ? View.VISIBLE : View.GONE);
+            btnOpenDrawerShop.setVisibility(visibility);
         }
         if (tvDrawerCoins != null) {
             tvDrawerCoins.setVisibility(itemModeEnabled ? View.VISIBLE : View.GONE);
@@ -1052,39 +1140,26 @@ public class GameActivity extends BaseActivity {
         for (int i = 0; i < 2; i++) {
             String itemId = quickSlots[i];
             Button useButton = i == 0 ? btnQuick1 : btnQuick2;
-            Button countButton = i == 0 ? btnQuickCount1 : btnQuickCount2;
-            if (TextUtils.isEmpty(itemId)) {
-                useButton.setText(R.string.quick_slot_empty);
-                useButton.setEnabled(false);
-                if (countButton != null) {
-                    countButton.setText("0");
-                }
-                continue;
-            }
-            int count = AppSettingsManager.getItemCount(this, itemId);
+            int count = TextUtils.isEmpty(itemId) ? 0 : AppSettingsManager.getItemCount(this, itemId);
             if (count <= 0) {
                 useButton.setText(R.string.quick_slot_empty);
                 useButton.setEnabled(false);
-                if (countButton != null) {
-                    countButton.setText("0");
+                if (!TextUtils.isEmpty(itemId)) {
+                    quickSlots[i] = "";
+                    quickSlotsChanged = true;
                 }
-                quickSlots[i] = "";
-                quickSlotsChanged = true;
                 continue;
             }
-            if (countButton != null) {
-                countButton.setText(String.valueOf(count));
-            }
-            useButton.setText(getString(GameConstants.getItemNameRes(itemId)));
+            useButton.setText(getString(R.string.game_item_quantity,
+                    getString(GameConstants.getItemNameRes(itemId)), count));
             useButton.setEnabled(true);
         }
         if (quickSlotsChanged) {
             AppSettingsManager.setQuickSlots(this, quickSlots);
         }
 
-        btnQuick3.setText(R.string.quick_slot_bag_items);
-        btnQuick3.setEnabled(true);
     }
+
     private void updateInfoViews() {
         tvCoins.setVisibility(itemModeEnabled ? View.VISIBLE : View.GONE);
         if (tvCoinIncomeHint != null) {
@@ -1103,15 +1178,11 @@ public class GameActivity extends BaseActivity {
         }
         tvScore.setText(getString(R.string.score_value, score));
         tvHighScore.setText(getString(R.string.high_score_value, highScore));
-        tvLevel.setText(getString(R.string.level_value, level));
-        tvLines.setText(getString(R.string.lines_value, lines));
-        tvMode.setText(getString(
-                R.string.mode_value,
-                getString(GameConstants.MODE_CHALLENGE.equals(mode) ? R.string.mode_challenge : R.string.mode_endless)
-        ));
+        tvProgress.setText(getString(R.string.game_progress, level, lines));
 
-        long freezeRemainMs = Math.max(0L, freezeUntilMs - SystemClock.elapsedRealtime());
-        long boostRemainMs = Math.max(0L, coinBoostUntilMs - SystemClock.elapsedRealtime());
+        long now = gameTimeNow();
+        long freezeRemainMs = Math.max(0L, freezeUntilMs - now);
+        long boostRemainMs = Math.max(0L, coinBoostUntilMs - now);
         StringBuilder hintBuilder = new StringBuilder();
         if (freezeRemainMs > 0) {
             hintBuilder.append(getString(R.string.freeze_remaining_value, freezeRemainMs / 1000L + 1));
@@ -1140,21 +1211,67 @@ public class GameActivity extends BaseActivity {
         updateInfoViews();
     }
 
-    private void showExitConfirmDialog() {
-        if (gameOver || exitConfirmShowing) {
+    private void showPauseMenu(boolean rotated) {
+        if (gameOver || pauseMenuShowing) {
             return;
         }
         pauseGame();
-        exitConfirmShowing = true;
+        pauseMenuShowing = true;
         applyBlurEffect(true);
 
+        MaterialAlertDialogBuilder menu = new MaterialAlertDialogBuilder(this)
+                .setTitle(rotated ? R.string.rotation_pause_title : R.string.game_paused)
+                .setView(createControlOptions())
+                .setPositiveButton(R.string.resume_game, (dialog, which) -> closePauseMenu())
+                .setNegativeButton(R.string.confirm_exit, (dialog, which) -> showExitConfirmDialog())
+                .setOnCancelListener(dialog -> closePauseMenu());
+        if (rotated) {
+            menu.setMessage(R.string.rotation_pause_message);
+        }
+        menu.show();
+    }
+
+    private View createControlOptions() {
+        View options = getLayoutInflater().inflate(R.layout.dialog_game_controls, null);
+        MaterialSwitch oneHanded = options.findViewById(R.id.switchOneHanded);
+        MaterialSwitch separateDrop = options.findViewById(R.id.switchSeparateDrop);
+        RadioGroup handChoice = options.findViewById(R.id.gameHandChoice);
+        oneHanded.setChecked(AppSettingsManager.isGameOneHanded(this));
+        separateDrop.setChecked(AppSettingsManager.isGameDropSeparate(this));
+        handChoice.setVisibility(oneHanded.isChecked() ? View.VISIBLE : View.GONE);
+        handChoice.check(AppSettingsManager.isGameLeftHanded(this)
+                ? R.id.radioGameLeftHand : R.id.radioGameRightHand);
+
+        oneHanded.setOnCheckedChangeListener((button, checked) -> {
+            AppSettingsManager.setGameOneHanded(this, checked);
+            handChoice.setVisibility(checked ? View.VISIBLE : View.GONE);
+            bindGameControls();
+        });
+        handChoice.setOnCheckedChangeListener((group, checkedId) -> {
+            AppSettingsManager.setGameLeftHanded(this, checkedId == R.id.radioGameLeftHand);
+            bindGameControls();
+        });
+        separateDrop.setOnCheckedChangeListener((button, checked) -> {
+            AppSettingsManager.setGameDropSeparate(this, checked);
+            bindGameControls();
+        });
+        return options;
+    }
+
+    private void closePauseMenu() {
+        pauseMenuShowing = false;
+        applyBlurEffect(false);
+        if (canResumeGame()) {
+            resumeGame();
+        }
+    }
+
+    private void showExitConfirmDialog() {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.exit_game_title)
-                .setMessage(R.string.exit_game_message)
                 .setPositiveButton(R.string.confirm_exit, (dialog, which) -> {
                     applyBlurEffect(false);
-                    exitConfirmShowing = false;
-                    rotationPauseShowing = false;
+                    pauseMenuShowing = false;
                     if (lines <= 0) {
                         Intent intent = new Intent(this, WelcomeActivity.class);
                         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -1164,47 +1281,14 @@ public class GameActivity extends BaseActivity {
                     }
                     showSettlementDialog(true);
                 })
-                .setNegativeButton(R.string.cancel, (dialog, which) -> {
-                    applyBlurEffect(false);
-                    exitConfirmShowing = false;
-                    rotationPauseShowing = false;
-                    resumeGame();
-                })
-                .setOnCancelListener(dialog -> {
-                    applyBlurEffect(false);
-                    exitConfirmShowing = false;
-                    rotationPauseShowing = false;
-                    resumeGame();
-                })
+                .setNegativeButton(R.string.cancel, (dialog, which) -> returnToPauseMenu())
+                .setOnCancelListener(dialog -> returnToPauseMenu())
                 .show();
     }
 
-    private void showRotationPauseDialog() {
-        if (gameOver || exitConfirmShowing || rotationPauseShowing) {
-            return;
-        }
-        pauseGame();
-        rotationPauseShowing = true;
-        applyBlurEffect(true);
-
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.rotation_pause_title)
-                .setMessage(R.string.rotation_pause_message)
-                .setPositiveButton(R.string.resume_game, (dialog, which) -> {
-                    applyBlurEffect(false);
-                    rotationPauseShowing = false;
-                    if (!gameOver && !exitConfirmShowing) {
-                        resumeGame();
-                    }
-                })
-                .setOnCancelListener(dialog -> {
-                    applyBlurEffect(false);
-                    rotationPauseShowing = false;
-                    if (!gameOver && !exitConfirmShowing) {
-                        resumeGame();
-                    }
-                })
-                .show();
+    private void returnToPauseMenu() {
+        pauseMenuShowing = false;
+        showPauseMenu(false);
     }
 
     private void applyBlurEffect(boolean enabled) {
@@ -1220,10 +1304,10 @@ public class GameActivity extends BaseActivity {
     private void showSettlementDialog(boolean activeExit) {
         pauseGame();
         gameOver = true;
-        exitConfirmShowing = false;
-        rotationPauseShowing = false;
+        gameBackCallback.setEnabled(false);
+        pauseMenuShowing = false;
         applyBlurEffect(false);
-        long elapsedMs = Math.max(0L, SystemClock.elapsedRealtime() - startTimeMs);
+        long elapsedMs = Math.max(0L, gameTimeNow() - startTimeMs);
         long minutes = elapsedMs / 60000L;
         long seconds = (elapsedMs % 60000L) / 1000L;
         String duration = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds);

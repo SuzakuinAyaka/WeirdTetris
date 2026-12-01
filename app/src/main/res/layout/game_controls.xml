@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layoutDirection="ltr">
+
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/controlGroupGuide"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.38" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toStartOf="@id/controlGroupGuide"
+        app:layout_constraintHorizontal_bias="0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="128dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMoveLeft"
+            style="@style/Widget.Els.GameControl"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:contentDescription="@string/move_left"
+            android:text="@string/game_left"
+            app:icon="@drawable/ic_game_left_24" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRotate"
+            style="@style/Widget.Els.GameControl"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/rotate"
+            android:text="@string/rotate"
+            app:icon="@drawable/ic_rotate_24" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="1"
+        app:layout_constraintStart_toEndOf="@id/controlGroupGuide"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="200dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHardDrop"
+            style="@style/Widget.Els.GameDrop"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.13"
+            android:contentDescription="@string/game_hard_drop"
+            android:text="@string/game_drop"
+            app:icon="@drawable/ic_game_drop_24" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSoftDrop"
+            style="@style/Widget.Els.GameControl"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/soft_drop"
+            android:text="@string/game_down"
+            app:icon="@drawable/ic_game_down_24" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMoveRight"
+            style="@style/Widget.Els.GameControl"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/move_right"
+            android:text="@string/game_right"
+            app:icon="@drawable/ic_game_right_24" />
+
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
