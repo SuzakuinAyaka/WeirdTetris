@@ -77,6 +77,28 @@
 
 推送 `main` 或提交指向 `main` 的 PR 时，GitHub Actions 运行单元测试。推送 `vX.Y.Z` 版本标签时，单元测试通过后会构建并签名 APK，随后发布到 GitHub Releases。
 
+### 在 Windows 使用脚本
+
+首次使用备用签名时，在仓库根目录用 PowerShell 7.2 或更新版本运行：
+
+```powershell
+.\scripts\New-AndroidSigningKey.ps1 | Format-List
+gh auth status
+.\scripts\Publish-AndroidRelease.ps1 -ConfigureSigning -WhatIf
+```
+
+准备正式发布时运行：
+
+```powershell
+.\scripts\Publish-AndroidRelease.ps1 -ConfigureSigning
+```
+
+签名脚本使用当前 Windows 账户保护密码，默认保存在 `%LOCALAPPDATA%\WeirdTetris\signing`，重复运行会验证并复用其中的签名库。签名库和密码需要妥善备份，DPAPI 加密的密码文件需要原 Windows 账户才能解密。若 `gh auth status` 显示未登录，先运行 `gh auth login`。
+
+发布脚本从 `main` 最新提交读取 `versionName`，生成同版本的标签。`-WhatIf` 只预览。`-ConfigureSigning` 会先写入仓库签名配置，再推送 `main` 和标签。以后更新并提交 `versionName` 和 `versionCode` 后，直接运行 `.\scripts\Publish-AndroidRelease.ps1`。推送后可在 GitHub Actions 查看进度。
+
+### 手动配置签名
+
 首次发布前，在仓库的 **Settings → Secrets and variables → Actions** 配置以下 Secrets。
 
 | Secret | 内容 |
