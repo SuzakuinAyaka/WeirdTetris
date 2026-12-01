@@ -19,7 +19,6 @@ import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.PopupMenu;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -33,7 +32,6 @@ import androidx.lifecycle.Lifecycle;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
 
 import com.example.els.R;
 import com.example.els.core.AppSettingsManager;
@@ -42,6 +40,7 @@ import com.example.els.game.Tetromino;
 import com.example.els.ui.base.BaseActivity;
 import com.example.els.ui.shop.ShopActivity;
 import com.example.els.ui.welcome.WelcomeActivity;
+import com.example.els.ui.widget.GameControlPreferencesView;
 import com.example.els.ui.widget.NextPieceView;
 import com.example.els.ui.widget.TetrisBoardView;
 
@@ -1233,28 +1232,8 @@ public class GameActivity extends BaseActivity {
 
     private View createControlOptions() {
         View options = getLayoutInflater().inflate(R.layout.dialog_game_controls, null);
-        MaterialSwitch oneHanded = options.findViewById(R.id.switchOneHanded);
-        MaterialSwitch separateDrop = options.findViewById(R.id.switchSeparateDrop);
-        RadioGroup handChoice = options.findViewById(R.id.gameHandChoice);
-        oneHanded.setChecked(AppSettingsManager.isGameOneHanded(this));
-        separateDrop.setChecked(AppSettingsManager.isGameDropSeparate(this));
-        handChoice.setVisibility(oneHanded.isChecked() ? View.VISIBLE : View.GONE);
-        handChoice.check(AppSettingsManager.isGameLeftHanded(this)
-                ? R.id.radioGameLeftHand : R.id.radioGameRightHand);
-
-        oneHanded.setOnCheckedChangeListener((button, checked) -> {
-            AppSettingsManager.setGameOneHanded(this, checked);
-            handChoice.setVisibility(checked ? View.VISIBLE : View.GONE);
-            bindGameControls();
-        });
-        handChoice.setOnCheckedChangeListener((group, checkedId) -> {
-            AppSettingsManager.setGameLeftHanded(this, checkedId == R.id.radioGameLeftHand);
-            bindGameControls();
-        });
-        separateDrop.setOnCheckedChangeListener((button, checked) -> {
-            AppSettingsManager.setGameDropSeparate(this, checked);
-            bindGameControls();
-        });
+        GameControlPreferencesView preferences = options.findViewById(R.id.gameControlPreferences);
+        preferences.setOnPreferencesChanged(this::bindGameControls);
         return options;
     }
 

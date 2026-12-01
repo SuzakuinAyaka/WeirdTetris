@@ -270,6 +270,17 @@
                             android:layout_height="wrap_content"
                             android:text="" />
                     </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:accessibilityHeading="true"
+                        android:text="@string/settings_game_controls"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <include layout="@layout/game_control_preferences" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

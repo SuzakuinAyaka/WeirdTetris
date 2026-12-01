@@ -2,10 +2,13 @@ package com.example.els.ui.game;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CompoundButton;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -14,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.els.R;
 import com.example.els.core.AppSettingsManager;
 import com.example.els.game.GameConstants;
+import com.example.els.ui.settings.SettingsActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -35,6 +39,66 @@ import static org.junit.Assert.assertTrue;
 @RunWith(AndroidJUnit4.class)
 public class GameControlsTest {
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+    @Test
+    public void nextPieceCardShowsItsEntireTitleAndGridWithoutItemMode() {
+        try (ActivityScenario<GameActivity> game = launchGame()) {
+            onView(withId(R.id.nextPieceView)).check(matches(isDisplayed()));
+            game.onActivity(activity -> {
+                View preview = activity.findViewById(R.id.nextPieceView);
+                ViewGroup cardContent = (ViewGroup) preview.getParent();
+                assertFullyVisible(cardContent.getChildAt(0));
+                assertFullyVisible(preview);
+            });
+        }
+    }
+
+    @Test
+    public void settingsControlPreferencesApplyToTheNextMatch() {
+        boolean previousOneHanded = AppSettingsManager.isGameOneHanded(context);
+        boolean previousSeparateDrop = AppSettingsManager.isGameDropSeparate(context);
+        AppSettingsManager.setGameOneHanded(context, false);
+        AppSettingsManager.setGameDropSeparate(context, true);
+        try {
+            try (ActivityScenario<SettingsActivity> settings = ActivityScenario.launch(SettingsActivity.class)) {
+                settings.onActivity(activity -> {
+                    View oneHanded = activity.findViewById(R.id.switchOneHanded);
+                    View separateDrop = activity.findViewById(R.id.switchSeparateDrop);
+                    assertTrue("设置页应提供操作偏好", oneHanded != null && separateDrop != null);
+                    oneHanded.performClick();
+                    separateDrop.performClick();
+                });
+            }
+            try (ActivityScenario<GameActivity> game = launchGame()) {
+                onView(withId(R.id.btnMoveLeft)).check(matches(isDisplayed()));
+                game.onActivity(activity -> {
+                    View left = activity.findViewById(R.id.btnMoveLeft);
+                    View right = activity.findViewById(R.id.btnMoveRight);
+                    assertEquals(left.getParent(), right.getParent());
+                    assertEquals(View.GONE, activity.findViewById(R.id.btnHardDrop).getVisibility());
+                });
+                onView(withId(R.id.btnPauseGame)).perform(click());
+                onView(withId(R.id.switchOneHanded)).check(matches(isChecked()));
+                onView(withId(R.id.switchSeparateDrop)).check(matches(isNotChecked())).perform(click());
+            }
+            try (ActivityScenario<SettingsActivity> settings = ActivityScenario.launch(SettingsActivity.class)) {
+                settings.onActivity(activity -> {
+                    CompoundButton separateDrop = activity.findViewById(R.id.switchSeparateDrop);
+                    assertTrue(separateDrop.isChecked());
+                });
+            }
+        } finally {
+            AppSettingsManager.setGameOneHanded(context, previousOneHanded);
+            AppSettingsManager.setGameDropSeparate(context, previousSeparateDrop);
+        }
+    }
+
+    private void assertFullyVisible(View view) {
+        Rect visible = new Rect();
+        assertTrue(view.getLocalVisibleRect(visible));
+        assertEquals(view.getHeight(), visible.height());
+        assertEquals(view.getWidth(), visible.width());
+    }
 
     @Test
     public void movementButtonsAreAtOppositeThumbEdges() {
