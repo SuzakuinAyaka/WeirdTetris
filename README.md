@@ -27,7 +27,7 @@
 
 ## 技术栈
 
-- Android SDK / Java 11
+- Android SDK / Java 11 源码
 - AndroidX AppCompat / Activity / ConstraintLayout / DrawerLayout / GridLayout
 - Material Components (Material 3)
 - SharedPreferences（本地持久化）
@@ -36,7 +36,8 @@
 ## 运行环境
 
 - Android Studio（建议最新稳定版）
-- JDK 11+
+- JDK 21（Gradle 运行环境）
+- Android SDK Platform 36.1
 - Android minSdk 30
 
 ## 快速开始
@@ -50,6 +51,8 @@
 
 - Debug 构建：`./gradlew :app:assembleDebug`
 - 单元测试：`./gradlew testDebugUnitTest`
+- 对局回归测试：启动模拟器后运行 `./gradlew :app:connectedDebugAndroidTest`
+- Windows 下用 `.\gradlew.bat` 运行上述 Gradle 任务。
 
 ## 目录结构
 
@@ -57,7 +60,8 @@
 - `app/src/main/java/com/example/els/game/`：常量、方块模型、随机袋
 - `app/src/main/java/com/example/els/ui/`：各页面 Activity
 - `app/src/main/java/com/example/els/ui/widget/`：棋盘/预览自定义 View
-- `app/src/main/res/layout/`：手机布局
+- `app/src/main/res/layout/`：默认和矮屏布局
+- `app/src/main/res/layout-h640dp/`：较高的竖屏对局布局
 - `app/src/main/res/layout-sw600dp-land/`：平板横屏布局
 
 ## 数据持久化
@@ -69,8 +73,20 @@
 - 快捷栏配置
 - 主题、语言与偏好设置
 
-## 版本与更新
+## 测试和发布
 
-- 当前版本：`1.2.3`
-- 历史更新见 [CHANGELOG.md](./CHANGELOG.md)
+推送 `main` 或提交指向 `main` 的 PR 时，GitHub Actions 运行单元测试。推送 `vX.Y.Z` 版本标签时，单元测试通过后会构建并签名 APK，随后发布到 GitHub Releases。
+
+首次发布前，在仓库的 **Settings → Secrets and variables → Actions** 配置以下 Secrets。
+
+| Secret | 内容 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | 签名库文件的 Base64 编码 |
+| `ANDROID_KEYSTORE_PASSWORD` | 签名库密码 |
+| `ANDROID_KEY_ALIAS` | 签名密钥的别名 |
+| `ANDROID_KEY_PASSWORD` | 签名密钥密码 |
+
+默认校验 `v1.3.0` 的签名证书。使用原签名可以覆盖升级并保留本地游戏数据。如果启用新的签名，在同一页的 **Variables** 里设置 `ANDROID_SIGNING_CERT_SHA256` 为新证书的 SHA-256 指纹。更换签名后，已安装旧版本的用户需要卸载重装。
+
+发布时先更新 `app/build.gradle.kts` 的 `versionName` 并递增 `versionCode`，再给该提交打上与 `versionName` 一致的标签，例如 `v1.3.1`，并推送标签。更新记录见 [CHANGELOG.md](./CHANGELOG.md)。
 

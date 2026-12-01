@@ -14,8 +14,8 @@ android {
         applicationId = "com.example.els"
         minSdk = 30
         targetSdk = 36
-        versionCode = 10203
-        versionName = "1.2.3"
+        versionCode = 10301
+        versionName = "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -1,0 +1,100 @@
+name: Android
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  test:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: 准备 Android SDK
+        run: sdkmanager 'platforms;android-36.1' 'build-tools;36.1.0'
+      - name: 运行单元测试
+        run: bash ./gradlew :app:testDebugUnitTest
+
+  release:
+    if: ${{ github.ref_type == 'tag' && !github.event.deleted }}
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      APK_NAME: WeirdTetris-${{ github.ref_name }}.apk
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: 准备 Android SDK
+        run: sdkmanager 'platforms;android-36.1' 'build-tools;36.1.0'
+      - name: 构建并核对 APK 版本
+        shell: bash
+        run: |
+          bash ./gradlew :app:assembleRelease
+          aapt="$ANDROID_HOME/build-tools/36.1.0/aapt"
+          badging="$("$aapt" dump badging app/build/outputs/apk/release/app-release-unsigned.apk)"
+          if [[ "$badging" != *"versionName='${GITHUB_REF_NAME#v}'"* ]]; then
+            echo 'APK versionName 必须与版本标签一致。' >&2
+            exit 1
+          fi
+      - name: 签名并验证 APK
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.ANDROID_SIGNING_CERT_SHA256 || '681bda6c2381e3efe5e102a1691e60fc5dc3fac89a4401e443684baaeaa94cdf' }}
+        run: |
+          : "${ANDROID_KEYSTORE_BASE64:?请配置 ANDROID_KEYSTORE_BASE64}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?请配置 ANDROID_KEYSTORE_PASSWORD}"
+          : "${ANDROID_KEY_ALIAS:?请配置 ANDROID_KEY_ALIAS}"
+          : "${ANDROID_KEY_PASSWORD:?请配置 ANDROID_KEY_PASSWORD}"
+
+          work_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$work_dir"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$work_dir/release.keystore"
+
+          tools="$ANDROID_HOME/build-tools/36.1.0"
+          "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$work_dir/aligned.apk"
+          "$tools/apksigner" sign --ks "$work_dir/release.keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD --out "$APK_NAME" "$work_dir/aligned.apk"
+
+          certs="$("$tools/apksigner" verify --print-certs "$APK_NAME")"
+          digest="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$certs")"
+          expected_digest="${EXPECTED_CERT//:/}"
+          if [[ "${digest,,}" != "${expected_digest,,}" ]]; then
+            echo 'APK 签名证书与配置的指纹不一致。' >&2
+            exit 1
+          fi
+      - name: 发布到 GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$APK_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
