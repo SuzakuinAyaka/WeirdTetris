@@ -95,7 +95,7 @@ gh auth status
 
 签名脚本使用当前 Windows 账户保护密码，默认保存在 `%LOCALAPPDATA%\WeirdTetris\signing`，重复运行会验证并复用其中的签名库。签名库和密码需要妥善备份，DPAPI 加密的密码文件需要原 Windows 账户才能解密。若 `gh auth status` 显示未登录，先运行 `gh auth login`。
 
-发布脚本从 `main` 最新提交读取 `versionName`，生成同版本的标签。`-WhatIf` 只预览。`-ConfigureSigning` 会先写入仓库签名配置，再推送 `main` 和标签。以后更新并提交 `versionName` 和 `versionCode` 后，直接运行 `.\scripts\Publish-AndroidRelease.ps1`。推送后可在 GitHub Actions 查看进度。
+发布脚本从 `main` 最新提交读取 `versionName`，先推送 `main`，等同一提交的 GitHub Actions 测试通过后，再创建并推送同版本的标签。`-WhatIf` 只预览。`-ConfigureSigning` 会在推送前写入仓库签名配置。以后更新并提交 `versionName` 和 `versionCode` 后，直接运行 `.\scripts\Publish-AndroidRelease.ps1`。
 
 ### 手动配置签名
 
@@ -110,5 +110,5 @@ gh auth status
 
 默认校验 `v1.3.0` 的签名证书。使用原签名可以覆盖升级并保留本地游戏数据。如果启用新的签名，在同一页的 **Variables** 里设置 `ANDROID_SIGNING_CERT_SHA256` 为新证书的 SHA-256 指纹。更换签名后，已安装旧版本的用户需要卸载重装。
 
-发布时先更新 `app/build.gradle.kts` 的 `versionName` 并递增 `versionCode`，推送 `main` 后，再给该提交打上与 `versionName` 一致的标签，例如 `v1.3.2`，单独推送标签。更新记录见 [CHANGELOG.md](./CHANGELOG.md)。
+发布时先更新 `app/build.gradle.kts` 的 `versionName` 并递增 `versionCode`，推送 `main` 并确认测试通过后，再给该提交打上与 `versionName` 一致的标签，例如 `v1.3.3`，单独推送标签。更新记录见 [CHANGELOG.md](./CHANGELOG.md)。
 

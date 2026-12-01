@@ -20,6 +20,22 @@ function Invoke-ReleaseCommand([string]$Command, [string[]]$Arguments) {
     }
 }
 
+function Wait-MainTests([string]$Repository, [string]$Commit) {
+    $deadline = [DateTime]::UtcNow.AddMinutes(2)
+    do {
+        $runId = Invoke-ReleaseCommand gh @('run', 'list', '--repo', $Repository,
+            '--workflow', 'android.yml', '--branch', 'main', '--commit', $Commit, '--event', 'push',
+            '--limit', '1', '--json', 'databaseId', '--jq', '.[0].databaseId // empty')
+        if ($runId) {
+            Write-Output "测试任务 https://github.com/$Repository/actions/runs/$runId"
+            Invoke-ReleaseCommand gh @('run', 'watch', $runId, '--repo', $Repository, '--compact', '--exit-status')
+            return
+        }
+        Start-Sleep -Seconds 5
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw '没有找到这个提交的 main 测试任务。请在 GitHub Actions 查看状态后重试。'
+}
+
 function Set-ReleaseSigning([string]$Repository) {
     $keyOptions = @{ RequireExisting = $true }
     if ($SigningDirectory) {
@@ -99,6 +115,8 @@ try {
     }
 
     Invoke-ReleaseCommand git @('push', 'origin', "${commit}:refs/heads/main")
+    Write-Output '等待 GitHub Actions 验证 main 上的发布提交。'
+    Wait-MainTests $repo $commit
     if (!$localTag) {
         Invoke-ReleaseCommand git @('tag', '-a', $tag, $commit, '-m', $tag)
     }
