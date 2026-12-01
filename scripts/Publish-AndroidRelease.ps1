@@ -98,10 +98,11 @@ try {
         }
     }
 
+    Invoke-ReleaseCommand git @('push', 'origin', "${commit}:refs/heads/main")
     if (!$localTag) {
         Invoke-ReleaseCommand git @('tag', '-a', $tag, $commit, '-m', $tag)
     }
-    Invoke-ReleaseCommand git @('push', '--atomic', 'origin', "${commit}:refs/heads/main", $tagRef)
+    Invoke-ReleaseCommand git @('push', 'origin', $tagRef)
     Write-Output "已推送 $tag。查看发布任务 https://github.com/$repo/actions/workflows/android.yml"
     Write-Output "任务通过后可在 https://github.com/$repo/releases/tag/$tag 下载 APK。"
 } finally {

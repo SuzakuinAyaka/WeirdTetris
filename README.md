@@ -110,5 +110,5 @@ gh auth status
 
 默认校验 `v1.3.0` 的签名证书。使用原签名可以覆盖升级并保留本地游戏数据。如果启用新的签名，在同一页的 **Variables** 里设置 `ANDROID_SIGNING_CERT_SHA256` 为新证书的 SHA-256 指纹。更换签名后，已安装旧版本的用户需要卸载重装。
 
-发布时先更新 `app/build.gradle.kts` 的 `versionName` 并递增 `versionCode`，再给该提交打上与 `versionName` 一致的标签，例如 `v1.3.1`，并推送标签。更新记录见 [CHANGELOG.md](./CHANGELOG.md)。
+发布时先更新 `app/build.gradle.kts` 的 `versionName` 并递增 `versionCode`，推送 `main` 后，再给该提交打上与 `versionName` 一致的标签，例如 `v1.3.2`，单独推送标签。更新记录见 [CHANGELOG.md](./CHANGELOG.md)。
 
