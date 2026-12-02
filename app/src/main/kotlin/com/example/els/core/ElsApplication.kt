@@ -1,0 +1,17 @@
+package com.example.els.core
+
+import android.app.Application
+import com.google.android.material.color.DynamicColors
+import com.google.android.material.color.DynamicColorsOptions
+
+class ElsApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        AppSettingsManager.applyNightMode(this)
+        AppSettingsManager.applyLocale(this)
+        val options = DynamicColorsOptions.Builder()
+            .setPrecondition { activity, _ -> AppSettingsManager.isDynamicColorEnabled(activity) }
+            .build()
+        DynamicColors.applyToActivitiesIfAvailable(this, options)
+    }
+}

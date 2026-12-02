@@ -1,0 +1,222 @@
+package com.example.els.ui.widget
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.util.AttributeSet
+import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import com.example.els.R
+import com.example.els.game.GameConstants
+import com.example.els.game.Tetromino
+import kotlin.math.max
+import kotlin.math.min
+
+class TetrisBoardView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
+    private val board = Array(GameConstants.BOARD_ROWS) { IntArray(GameConstants.BOARD_COLS) }
+    private var currentPiece: Tetromino? = null
+
+    private val emptyCellPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val gridLinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val blockPaints: Array<Paint>
+    private val bombLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val guideOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val tempRect = RectF()
+
+    private var landingGuideEnabled = false
+
+    init {
+        val density = getResources().getDisplayMetrics().density
+
+        emptyCellPaint.setColor(ContextCompat.getColor(getContext(), R.color.board_cell_empty))
+        gridLinePaint.setColor(ContextCompat.getColor(getContext(), R.color.board_grid_line))
+        gridLinePaint.setStrokeWidth(density)
+
+        val colors = intArrayOf(
+            Color.TRANSPARENT,
+            ContextCompat.getColor(getContext(), R.color.tetris_i),
+            ContextCompat.getColor(getContext(), R.color.tetris_o),
+            ContextCompat.getColor(getContext(), R.color.tetris_t),
+            ContextCompat.getColor(getContext(), R.color.tetris_l),
+            ContextCompat.getColor(getContext(), R.color.tetris_j),
+            ContextCompat.getColor(getContext(), R.color.tetris_s),
+            ContextCompat.getColor(getContext(), R.color.tetris_z),
+            ContextCompat.getColor(getContext(), R.color.tetris_bomb)
+        )
+        blockPaints = Array(colors.size) { index ->
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = colors[index]
+            }
+        }
+
+        bombLabelPaint.setColor(ContextCompat.getColor(getContext(), R.color.on_tetris_bomb))
+        bombLabelPaint.setTextAlign(Paint.Align.CENTER)
+        bombLabelPaint.setFakeBoldText(true)
+
+        guideOutlinePaint.setColor(
+            ColorUtils.setAlphaComponent(
+                ContextCompat.getColor(getContext(), R.color.tetris_i),
+                190
+            )
+        )
+        guideOutlinePaint.setStyle(Paint.Style.STROKE)
+        guideOutlinePaint.setStrokeWidth(max(1f, density * 1.4f))
+    }
+
+    fun setLandingGuideEnabled(enabled: Boolean) {
+        if (landingGuideEnabled == enabled) {
+            return
+        }
+        landingGuideEnabled = enabled
+        invalidate()
+    }
+
+    fun updateState(nextBoard: Array<IntArray>, activePiece: Tetromino?) {
+        for (r in 0..<GameConstants.BOARD_ROWS) {
+            System.arraycopy(nextBoard[r], 0, board[r], 0, GameConstants.BOARD_COLS)
+        }
+        currentPiece = activePiece?.copy()
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val availableWidth = (getWidth() - getPaddingLeft() - getPaddingRight()).toFloat()
+        val availableHeight = (getHeight() - getPaddingTop() - getPaddingBottom()).toFloat()
+        if (availableWidth <= 0 || availableHeight <= 0) {
+            return
+        }
+
+        val cellSize = min(availableWidth / GameConstants.BOARD_COLS, availableHeight / GameConstants.BOARD_ROWS)
+        val boardWidth = cellSize * GameConstants.BOARD_COLS
+        val boardHeight = cellSize * GameConstants.BOARD_ROWS
+        val startX = getPaddingLeft() + (availableWidth - boardWidth) / 2f
+        val startY = getPaddingTop() + (availableHeight - boardHeight) / 2f
+
+        for (row in 0..<GameConstants.BOARD_ROWS) {
+            for (col in 0..<GameConstants.BOARD_COLS) {
+                val left = startX + col * cellSize
+                val top = startY + row * cellSize
+                drawCell(canvas, left, top, cellSize, board[row][col])
+            }
+        }
+
+        val piece = currentPiece
+        if (piece != null) {
+            if (landingGuideEnabled) {
+                drawLandingGuide(canvas, startX, startY, cellSize, piece)
+            }
+
+            val colorCode: Int = Tetromino.colorCodeForType(piece.type)
+            for (offset in piece.cells()) {
+                val row = piece.row + offset[0]
+                val col = piece.col + offset[1]
+                if (row < 0 || row >= GameConstants.BOARD_ROWS || col < 0 || col >= GameConstants.BOARD_COLS) {
+                    continue
+                }
+                val left = startX + col * cellSize
+                val top = startY + row * cellSize
+                drawCell(canvas, left, top, cellSize, colorCode)
+            }
+        }
+
+        for (r in 0..GameConstants.BOARD_ROWS) {
+            val y = startY + r * cellSize
+            canvas.drawLine(startX, y, startX + boardWidth, y, gridLinePaint)
+        }
+        for (c in 0..GameConstants.BOARD_COLS) {
+            val x = startX + c * cellSize
+            canvas.drawLine(x, startY, x, startY + boardHeight, gridLinePaint)
+        }
+    }
+
+    private fun drawLandingGuide(
+        canvas: Canvas,
+        startX: Float,
+        startY: Float,
+        cellSize: Float,
+        activePiece: Tetromino
+    ) {
+        val landingPiece = computeLandingPiece(activePiece)
+
+        if (landingPiece.row == activePiece.row && landingPiece.col == activePiece.col && landingPiece.rotation == activePiece.rotation) {
+            return
+        }
+
+        val colorCode: Int = Tetromino.colorCodeForType(activePiece.type)
+        val guideBaseColor = if (colorCode > 0 && colorCode < blockPaints.size)
+            blockPaints[colorCode].getColor()
+        else
+            ContextCompat.getColor(getContext(), R.color.tetris_i)
+        guideOutlinePaint.setColor(ColorUtils.setAlphaComponent(guideBaseColor, 210))
+
+        for (offset in landingPiece.cells()) {
+            val row = landingPiece.row + offset[0]
+            val col = landingPiece.col + offset[1]
+
+            val left = startX + col * cellSize
+            val top = startY + row * cellSize
+            tempRect.set(
+                left + cellSize * 0.14f,
+                top + cellSize * 0.14f,
+                left + cellSize * 0.86f,
+                top + cellSize * 0.86f
+            )
+            canvas.drawRoundRect(tempRect, cellSize * 0.12f, cellSize * 0.12f, guideOutlinePaint)
+        }
+    }
+
+    private fun computeLandingPiece(activePiece: Tetromino): Tetromino {
+        var landing = activePiece.copy()
+        while (true) {
+            val next = landing.copy()
+            next.row += 1
+            if (!canPlaceOnBoard(next)) {
+                return landing
+            }
+            landing = next
+        }
+    }
+
+    private fun canPlaceOnBoard(piece: Tetromino): Boolean {
+        for (offset in piece.cells()) {
+            val row = piece.row + offset[0]
+            val col = piece.col + offset[1]
+            if (row < 0 || row >= GameConstants.BOARD_ROWS || col < 0 || col >= GameConstants.BOARD_COLS) {
+                return false
+            }
+            if (board[row][col] != 0) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun drawCell(canvas: Canvas, left: Float, top: Float, cellSize: Float, colorCode: Int) {
+        tempRect.set(
+            left + cellSize * 0.08f,
+            top + cellSize * 0.08f,
+            left + cellSize * 0.92f,
+            top + cellSize * 0.92f
+        )
+        if (colorCode <= 0 || colorCode >= blockPaints.size) {
+            canvas.drawRoundRect(tempRect, cellSize * 0.14f, cellSize * 0.14f, emptyCellPaint)
+            return
+        }
+        canvas.drawRoundRect(tempRect, cellSize * 0.14f, cellSize * 0.14f, blockPaints[colorCode])
+        if (colorCode == Tetromino.colorCodeForType(Tetromino.TYPE_BOMB)) {
+            bombLabelPaint.setTextSize(cellSize * 0.55f)
+            val x = tempRect.centerX()
+            val y = tempRect.centerY() + cellSize * 0.18f
+            canvas.drawText("B", x, y, bombLabelPaint)
+        }
+    }
+}

@@ -1,6 +1,6 @@
 # WeirdTetris (Android)
 
-一个基于 Java 开发的 Android 俄罗斯方块项目，采用 Material You（Material 3）视觉风格，支持经典玩法与道具玩法。
+一个基于 Kotlin 开发的 Android 俄罗斯方块项目，采用 Material You（Material 3）视觉风格，支持经典玩法与道具玩法。
 
 ## 仓库地址
 
@@ -27,7 +27,7 @@
 
 ## 技术栈
 
-- Android SDK / Java 11 源码
+- Android SDK / Kotlin（使用 Android Gradle Plugin 内置支持，JVM 目标为 11）
 - AndroidX AppCompat / Activity / ConstraintLayout / DrawerLayout / GridLayout
 - Material Components (Material 3)
 - SharedPreferences（本地持久化）
@@ -56,10 +56,11 @@
 
 ## 目录结构
 
-- `app/src/main/java/com/example/els/core/`：全局设置、主题/语言、UI 通用工具
-- `app/src/main/java/com/example/els/game/`：常量、方块模型、随机袋
-- `app/src/main/java/com/example/els/ui/`：各页面 Activity
-- `app/src/main/java/com/example/els/ui/widget/`：棋盘/预览自定义 View
+- `app/src/main/kotlin/com/example/els/core/`：全局设置、主题/语言、UI 通用工具
+- `app/src/main/kotlin/com/example/els/game/`：常量、方块模型、随机袋
+- `app/src/main/kotlin/com/example/els/ui/`：各页面 Activity
+- `app/src/main/kotlin/com/example/els/ui/widget/`：棋盘/预览自定义 View
+- `app/src/test/kotlin/`、`app/src/androidTest/kotlin/`：单元测试与设备测试
 - `app/src/main/res/layout/`：默认和矮屏布局
 - `app/src/main/res/layout-h640dp/`：较高的竖屏对局布局
 - `app/src/main/res/layout-sw600dp-land/`：平板横屏布局
