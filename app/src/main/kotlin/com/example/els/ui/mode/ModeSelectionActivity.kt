@@ -23,6 +23,8 @@ import com.example.els.game.GameConstants
 import com.example.els.ui.base.BaseActivity
 import com.example.els.ui.game.GameActivity
 import com.example.els.ui.shop.ShopActivity
+import com.example.els.ui.widget.GameControlPreferencesView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import java.util.Locale
@@ -35,6 +37,7 @@ class ModeSelectionActivity : BaseActivity() {
     private lateinit var tvItemModeHint: TextView
     private lateinit var tvModeEndlessName: TextView
     private lateinit var tvModeChallengeName: TextView
+    private lateinit var tvGameControlsSummary: TextView
     private var cardShopEntry: View? = null
     private var cardCustomSpeedConfig: View? = null
     private var inputCustomSpeed: MaterialAutoCompleteTextView? = null
@@ -52,12 +55,14 @@ class ModeSelectionActivity : BaseActivity() {
         tvItemModeHint = requireViewById<TextView>(R.id.tvItemModeHint)
         tvModeEndlessName = requireViewById<TextView>(R.id.tvModeEndlessName)
         tvModeChallengeName = requireViewById<TextView>(R.id.tvModeChallengeName)
+        tvGameControlsSummary = requireViewById<TextView>(R.id.tvGameControlsSummary)
         cardShopEntry = findViewById<View?>(R.id.cardShopEntry)
         cardCustomSpeedConfig = findViewById<View?>(R.id.cardCustomSpeedConfig)
         inputCustomSpeed = findViewById<MaterialAutoCompleteTextView?>(R.id.inputCustomSpeed)
         modeScrollView = findViewById<NestedScrollView?>(R.id.modeScrollView)
         val cardEndless = requireViewById<View>(R.id.cardModeEndless)
         val cardChallenge = requireViewById<View>(R.id.cardModeChallenge)
+        val cardGameControls = requireViewById<View>(R.id.cardGameControls)
 
         setupCustomSpeedInput()
 
@@ -83,6 +88,8 @@ class ModeSelectionActivity : BaseActivity() {
         cardEndless.setOnClickListener(View.OnClickListener { v: View? -> openGame(GameConstants.MODE_ENDLESS) })
         cardChallenge.setOnClickListener(View.OnClickListener { v: View? -> openGame(GameConstants.MODE_CHALLENGE) })
         cardShopEntry!!.setOnClickListener(View.OnClickListener { v: View? -> openShop() })
+        cardGameControls.setOnClickListener(View.OnClickListener { v: View? -> showGameControlsDialog() })
+        updateGameControlsSummary()
     }
 
     override fun onDestroy() {
@@ -475,6 +482,38 @@ class ModeSelectionActivity : BaseActivity() {
 
     private fun dpToPx(dp: Int): Int {
         return Math.round(dp * getResources().getDisplayMetrics().density)
+    }
+
+    private fun updateGameControlsSummary() {
+        val oneHanded = AppSettingsManager.isGameOneHanded(this)
+        val styleRes = if (!oneHanded)
+            R.string.game_controls_two_handed
+        else if (AppSettingsManager.isGameLeftHanded(this))
+            R.string.game_controls_left_handed
+        else
+            R.string.game_controls_right_handed
+        val stateRes = if (AppSettingsManager.areBoardGesturesEnabled(this))
+            R.string.state_on
+        else
+            R.string.state_off
+        tvGameControlsSummary.setText(
+            getString(
+                R.string.game_controls_summary,
+                getString(styleRes),
+                getString(R.string.game_board_gestures_state, getString(stateRes))
+            )
+        )
+    }
+
+    private fun showGameControlsDialog() {
+        val options = layoutInflater.inflate(R.layout.dialog_game_controls, null)
+        val preferences = options.requireViewById<GameControlPreferencesView>(R.id.gameControlPreferences)
+        preferences.setOnPreferencesChanged(Runnable { updateGameControlsSummary() })
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_game_controls)
+            .setView(options)
+            .setPositiveButton(R.string.done, null)
+            .show()
     }
 
     private fun openShop() {

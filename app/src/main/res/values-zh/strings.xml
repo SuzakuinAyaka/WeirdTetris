@@ -181,6 +181,12 @@
     <string name="settings_section_appearance">外观</string>
     <string name="settings_section_preferences">偏好</string>
     <string name="settings_game_controls">操作偏好</string>
+    <string name="game_controls_summary">%1$s · %2$s</string>
+    <string name="game_controls_two_handed">双手</string>
+    <string name="game_controls_left_handed">左手单手</string>
+    <string name="game_controls_right_handed">右手单手</string>
+    <string name="game_board_gestures_state">棋盘手势：%1$s</string>
+    <string name="done">完成</string>
     <string name="settings_section_system">系统</string>
     <string name="rotation_pause_title">屏幕已旋转</string>
     <string name="rotation_pause_message">旋转后游戏已暂停，点击继续即可恢复对局。</string>

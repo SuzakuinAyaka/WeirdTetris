@@ -182,6 +182,12 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_preferences">Preferences</string>
     <string name="settings_game_controls">Game controls</string>
+    <string name="game_controls_summary">%1$s · %2$s</string>
+    <string name="game_controls_two_handed">Two-handed</string>
+    <string name="game_controls_left_handed">One-handed (left)</string>
+    <string name="game_controls_right_handed">One-handed (right)</string>
+    <string name="game_board_gestures_state">Board gestures: %1$s</string>
+    <string name="done">Done</string>
     <string name="settings_section_system">System</string>
     <string name="rotation_pause_title">Screen Rotated</string>
     <string name="rotation_pause_message">The game is paused after rotation. Tap Resume to continue.</string>

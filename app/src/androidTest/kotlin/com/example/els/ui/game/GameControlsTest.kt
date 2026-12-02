@@ -29,6 +29,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.els.R
 import com.example.els.core.AppSettingsManager
 import com.example.els.game.GameConstants
+import com.example.els.ui.mode.ModeSelectionActivity
 import com.example.els.ui.settings.SettingsActivity
 import com.example.els.ui.widget.TetrisBoardView
 import org.junit.Assert.assertArrayEquals
@@ -103,6 +104,73 @@ class GameControlsTest {
             AppSettingsManager.setGameOneHanded(context, previousOneHanded)
             AppSettingsManager.setGameDropSeparate(context, previousSeparateDrop)
             AppSettingsManager.setBoardGesturesEnabled(context, previousGestures)
+        }
+    }
+
+    @Test
+    fun modeSelectionControlsEntryStaysInSyncWithThePauseMenu() {
+        val previousOneHanded = AppSettingsManager.isGameOneHanded(context)
+        val previousSide = AppSettingsManager.isGameLeftHanded(context)
+        val previousGestures = AppSettingsManager.areBoardGesturesEnabled(context)
+        AppSettingsManager.setGameOneHanded(context, false)
+        AppSettingsManager.setGameLeftHanded(context, false)
+        AppSettingsManager.setBoardGesturesEnabled(context, false)
+        try {
+            ActivityScenario.launch(ModeSelectionActivity::class.java).use { selection ->
+                assertControlsSummary(selection, R.string.game_controls_two_handed, false)
+
+                selection.onActivity { activity ->
+                    activity.requireViewById<View>(R.id.cardGameControls).performClick()
+                }
+                onView(withId(R.id.switchOneHanded))
+                    .inRoot(isDialog())
+                    .check(matches(isNotChecked()))
+                onView(withId(R.id.switchOneHanded)).perform(click())
+                onView(withId(R.id.radioGameLeftHand)).perform(click())
+                onView(withId(R.id.switchBoardGestures)).perform(click())
+                onView(withText(R.string.done)).perform(click())
+
+                assertControlsSummary(selection, R.string.game_controls_left_handed, true)
+            }
+
+            launchGame().use { game ->
+                onView(withId(R.id.btnPauseGame)).perform(click())
+                onView(withId(R.id.switchOneHanded)).check(matches(isChecked()))
+                onView(withId(R.id.radioGameLeftHand)).check(matches(isChecked()))
+                onView(withId(R.id.switchBoardGestures)).check(matches(isChecked()))
+
+                onView(withId(R.id.radioGameRightHand)).perform(click())
+                onView(withId(R.id.switchBoardGestures)).perform(click())
+                onView(withText(R.string.resume_game)).perform(click())
+            }
+
+            ActivityScenario.launch(ModeSelectionActivity::class.java).use { selection ->
+                assertControlsSummary(selection, R.string.game_controls_right_handed, false)
+            }
+        } finally {
+            AppSettingsManager.setGameOneHanded(context, previousOneHanded)
+            AppSettingsManager.setGameLeftHanded(context, previousSide)
+            AppSettingsManager.setBoardGesturesEnabled(context, previousGestures)
+        }
+    }
+
+    private fun assertControlsSummary(
+        selection: ActivityScenario<ModeSelectionActivity>,
+        styleRes: Int,
+        gesturesEnabled: Boolean
+    ) {
+        selection.onActivity { activity ->
+            assertEquals(
+                activity.getString(
+                    R.string.game_controls_summary,
+                    activity.getString(styleRes),
+                    activity.getString(
+                        R.string.game_board_gestures_state,
+                        activity.getString(if (gesturesEnabled) R.string.state_on else R.string.state_off)
+                    )
+                ),
+                activity.requireViewById<TextView>(R.id.tvGameControlsSummary).text.toString()
+            )
         }
     }
 
