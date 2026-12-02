@@ -36,6 +36,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -53,6 +54,19 @@ class GameControlsTest {
                 val cardContent = preview.parent as ViewGroup
                 assertFullyVisible(cardContent.getChildAt(0))
                 assertFullyVisible(preview)
+            }
+        }
+    }
+
+    @Test
+    fun scoreCardMatchesTheHeightOfTheNextPieceCard() {
+        launchGame().use { game ->
+            game.onActivity { activity ->
+                val scoreCard = activity.requireViewById<View>(R.id.tvGameScore).parent.parent as View
+                val nextCard = activity.requireViewById<View>(R.id.nextPieceView).parent.parent as View
+                // 只有手机竖屏把两张卡片并排放置。
+                assumeTrue(scoreCard.parent === nextCard.parent)
+                assertEquals(scoreCard.height, nextCard.height)
             }
         }
     }
