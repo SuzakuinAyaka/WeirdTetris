@@ -117,7 +117,6 @@ class WelcomeActivity : BaseActivity() {
                     if (selected != AppSettingsManager.getLanguage(this)) {
                         AppSettingsManager.setLanguage(this, selected)
                         AppSettingsManager.applyLocale(this)
-                        recreate()
                     }
                     dialog!!.dismiss()
                 })

@@ -269,7 +269,6 @@ class SettingsActivity : BaseActivity() {
                 if (nextLanguage != AppSettingsManager.getLanguage(this@SettingsActivity)) {
                     AppSettingsManager.setLanguage(this@SettingsActivity, nextLanguage)
                     AppSettingsManager.applyLocale(this@SettingsActivity)
-                    recreate()
                 }
             }
 

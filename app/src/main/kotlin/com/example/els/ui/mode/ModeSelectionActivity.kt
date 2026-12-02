@@ -27,7 +27,6 @@ import com.example.els.ui.widget.GameControlPreferencesView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 
@@ -139,19 +138,7 @@ class ModeSelectionActivity : BaseActivity() {
     private fun updateModePresentation(animateShopEntry: Boolean) {
         val itemEnabled = switchItemMode.isChecked()
         switchItemMode.setText(if (itemEnabled) R.string.item_mode_toggle_enabled else R.string.item_mode_toggle_disabled)
-        val styleName: String?
-        if (Locale.getDefault().getLanguage().startsWith("zh")) {
-            styleName = if (itemEnabled) "\u9053\u5177" else "\u7ecf\u5178"
-        } else {
-            styleName = getString(
-                if (itemEnabled)
-                    R.string.play_style_item_mode
-                else
-                    R.string.play_style_classic_mode
-            )
-                .replace(" Mode", "")
-                .trim()
-        }
+        val styleName = getString(if (itemEnabled) R.string.play_style_item_mode else R.string.play_style_classic_mode)
         tvModeEndlessName.setText(
             getString(
                 R.string.mode_name_with_style,

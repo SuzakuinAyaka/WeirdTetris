@@ -191,6 +191,5 @@
     <string name="rotation_pause_title">Screen Rotated</string>
     <string name="rotation_pause_message">The game is paused after rotation. Tap Resume to continue.</string>
     <string name="resume_game">Resume</string>
-    <string name="system_language_changed_restart_hint">System language changed. Please restart the app.</string>
 </resources>
 

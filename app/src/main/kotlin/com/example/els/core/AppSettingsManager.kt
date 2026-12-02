@@ -25,8 +25,6 @@ object AppSettingsManager {
     private const val KEY_COINS = "coins"
     private const val KEY_HIGH_SCORE = "high_score"
     private const val KEY_QUICK_SLOTS = "quick_slots"
-    private const val KEY_LAST_SYSTEM_LANGUAGE_TAG = "last_system_language_tag"
-    private const val KEY_SYSTEM_LANGUAGE_CHANGE_PENDING = "system_language_change_pending"
 
     const val COLOR_PRESET_BLUE: String = "blue"
     const val COLOR_PRESET_GREEN: String = "green"
@@ -99,44 +97,6 @@ object AppSettingsManager {
 
     fun setLanguage(context: Context, language: String?) {
         prefs(context).edit { putString(KEY_LANGUAGE, language) }
-    }
-
-    fun refreshSystemLanguageChangeFlag(context: Context) {
-        val currentSystemLanguageTag = resolveSystemLanguageTag()
-        val preferences = prefs(context)
-
-        if (LANGUAGE_SYSTEM != getLanguage(context)) {
-            preferences.edit {
-                putString(KEY_LAST_SYSTEM_LANGUAGE_TAG, currentSystemLanguageTag)
-                putBoolean(KEY_SYSTEM_LANGUAGE_CHANGE_PENDING, false)
-            }
-            return
-        }
-
-        val lastSystemLanguageTag = preferences.getString(KEY_LAST_SYSTEM_LANGUAGE_TAG, "")
-        if (lastSystemLanguageTag.isNullOrBlank()) {
-            preferences.edit {
-                putString(KEY_LAST_SYSTEM_LANGUAGE_TAG, currentSystemLanguageTag)
-            }
-            return
-        }
-
-        if (currentSystemLanguageTag != lastSystemLanguageTag) {
-            preferences.edit {
-                putString(KEY_LAST_SYSTEM_LANGUAGE_TAG, currentSystemLanguageTag)
-                putBoolean(KEY_SYSTEM_LANGUAGE_CHANGE_PENDING, true)
-            }
-        }
-    }
-
-    fun consumeSystemLanguageChangePending(context: Context): Boolean {
-        val preferences = prefs(context)
-        val pending = preferences.getBoolean(KEY_SYSTEM_LANGUAGE_CHANGE_PENDING, false)
-        if (!pending) {
-            return false
-        }
-        preferences.edit { putBoolean(KEY_SYSTEM_LANGUAGE_CHANGE_PENDING, false) }
-        return true
     }
 
     fun isItemModeEnabled(context: Context): Boolean {
@@ -246,7 +206,4 @@ object AppSettingsManager {
 
     private fun sanitizeItemId(itemId: String?): String =
         itemId?.takeIf { it in GameConstants.ITEM_IDS }.orEmpty()
-
-    private fun resolveSystemLanguageTag(): String =
-        LocaleListCompat.getAdjustedDefault().get(0)?.toLanguageTag().orEmpty()
 }

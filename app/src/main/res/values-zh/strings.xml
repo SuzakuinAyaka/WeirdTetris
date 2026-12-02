@@ -191,6 +191,5 @@
     <string name="rotation_pause_title">屏幕已旋转</string>
     <string name="rotation_pause_message">旋转后游戏已暂停，点击继续即可恢复对局。</string>
     <string name="resume_game">继续游戏</string>
-    <string name="system_language_changed_restart_hint">系统语言已变更，请重启应用。</string>
 </resources>
 
