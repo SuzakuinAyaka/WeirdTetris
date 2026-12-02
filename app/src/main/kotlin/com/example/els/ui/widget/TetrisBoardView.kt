@@ -29,6 +29,7 @@ class TetrisBoardView @JvmOverloads constructor(
     private val bombLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val guideOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tempRect = RectF()
+    private val drawnBoard = RectF()
 
     private var landingGuideEnabled = false
 
@@ -79,6 +80,9 @@ class TetrisBoardView @JvmOverloads constructor(
         invalidate()
     }
 
+    // 棋盘点按和无障碍点击都由 View 分发给同一个旋转监听器。
+    override fun performClick(): Boolean = super.performClick()
+
     fun updateState(nextBoard: Array<IntArray>, activePiece: Tetromino?) {
         for (r in 0..<GameConstants.BOARD_ROWS) {
             System.arraycopy(nextBoard[r], 0, board[r], 0, GameConstants.BOARD_COLS)
@@ -87,19 +91,24 @@ class TetrisBoardView @JvmOverloads constructor(
         invalidate()
     }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val availableWidth = (getWidth() - getPaddingLeft() - getPaddingRight()).toFloat()
-        val availableHeight = (getHeight() - getPaddingTop() - getPaddingBottom()).toFloat()
-        if (availableWidth <= 0 || availableHeight <= 0) {
-            return
-        }
-
-        val cellSize = min(availableWidth / GameConstants.BOARD_COLS, availableHeight / GameConstants.BOARD_ROWS)
+    fun getBoardBounds(bounds: RectF): Float {
+        val availableWidth = (width - paddingLeft - paddingRight).toFloat()
+        val availableHeight = (height - paddingTop - paddingBottom).toFloat()
+        val cellSize = min(availableWidth / GameConstants.BOARD_COLS, availableHeight / GameConstants.BOARD_ROWS).coerceAtLeast(0f)
         val boardWidth = cellSize * GameConstants.BOARD_COLS
         val boardHeight = cellSize * GameConstants.BOARD_ROWS
-        val startX = getPaddingLeft() + (availableWidth - boardWidth) / 2f
-        val startY = getPaddingTop() + (availableHeight - boardHeight) / 2f
+        val startX = paddingLeft + (availableWidth - boardWidth) / 2f
+        val startY = paddingTop + (availableHeight - boardHeight) / 2f
+        bounds.set(startX, startY, startX + boardWidth, startY + boardHeight)
+        return cellSize
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cellSize = getBoardBounds(drawnBoard)
+        if (cellSize <= 0f) return
+        val startX = drawnBoard.left
+        val startY = drawnBoard.top
 
         for (row in 0..<GameConstants.BOARD_ROWS) {
             for (col in 0..<GameConstants.BOARD_COLS) {
@@ -130,11 +139,11 @@ class TetrisBoardView @JvmOverloads constructor(
 
         for (r in 0..GameConstants.BOARD_ROWS) {
             val y = startY + r * cellSize
-            canvas.drawLine(startX, y, startX + boardWidth, y, gridLinePaint)
+            canvas.drawLine(startX, y, drawnBoard.right, y, gridLinePaint)
         }
         for (c in 0..GameConstants.BOARD_COLS) {
             val x = startX + c * cellSize
-            canvas.drawLine(x, startY, x, startY + boardHeight, gridLinePaint)
+            canvas.drawLine(x, startY, x, drawnBoard.bottom, gridLinePaint)
         }
     }
 

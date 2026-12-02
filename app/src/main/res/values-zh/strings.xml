@@ -129,6 +129,8 @@
     <string name="game_left_hand">左手</string>
     <string name="game_right_hand">右手</string>
     <string name="game_separate_drop">独立落底键</string>
+    <string name="game_board_gestures">棋盘手势</string>
+    <string name="game_board_gestures_hint">轻点棋盘旋转，横拖移动。向下拖住加速，松手恢复正常速度。</string>
     <string name="game_separate_drop_hint">关闭后，双击下移可直接落底。</string>
     <string name="game_paused">对局已暂停</string>
     <string name="game_mode_endless_short">无尽</string>
@@ -165,7 +167,7 @@
     <string name="tutorial_title">游戏教程</string>
     <string name="tutorial_subtitle">核心规则与成长机制一览。</string>
     <string name="tutorial_basic_title">基础操作</string>
-    <string name="tutorial_basic_body">点按左移或右移可移动一格，长按可连续移动。\n点按旋转可转动方块。\n点按下移可下降一格，长按可加速下降。\n默认使用落底键直接落底。关闭独立落底键后，可双击下移直接落底。\n在设置的操作偏好或对局的暂停菜单中，可以切换单手模式和落底方式。</string>
+    <string name="tutorial_basic_body">点按左移或右移可移动一格，长按可连续移动。\n点按旋转可转动方块。\n点按下移可下降一格，长按可加速下降。\n默认使用落底键直接落底。关闭独立落底键后，可双击下移直接落底。\n在设置或暂停菜单中可以切换单手模式、落底方式和棋盘手势。开启手势后，轻点棋盘旋转，横拖移动，向下拖住加速。</string>
     <string name="tutorial_style_title">经典模式与道具模式</string>
     <string name="tutorial_style_body">经典模式：不能使用道具，也不会获得金币。\n道具模式：可购买并使用道具，消行会获得金币。</string>
     <string name="tutorial_mode_type_title">无尽模式与挑战模式</string>

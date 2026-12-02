@@ -23,6 +23,7 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isGone
@@ -53,6 +54,7 @@ class GameActivity : BaseActivity() {
     private val board = Array<IntArray>(GameConstants.BOARD_ROWS) { IntArray(GameConstants.BOARD_COLS) }
 
     private lateinit var boardView: TetrisBoardView
+    private lateinit var boardGestures: BoardGestureControls
     private lateinit var nextPieceView: NextPieceView
     private lateinit var tvCoins: TextView
     private var tvCoinIncomeHint: TextView? = null
@@ -90,8 +92,11 @@ class GameActivity : BaseActivity() {
 
     private var paused = false
     private var gameOver = false
-    private var softDrop = false
+    private var buttonSoftDrop = false
+    private var boardSoftDrop = false
+    private val softDrop get() = buttonSoftDrop || boardSoftDrop
     private var pauseMenuShowing = false
+    private var pauseDialog: AlertDialog? = null
 
     private var startTimeMs: Long = 0
     private var pausedAtMs: Long = 0
@@ -172,6 +177,11 @@ class GameActivity : BaseActivity() {
         pauseGame()
     }
 
+    override fun onDestroy() {
+        pauseDialog?.dismiss()
+        super.onDestroy()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         persistGameState(outState)
@@ -235,7 +245,7 @@ class GameActivity : BaseActivity() {
         matchCoinsEarned = savedInstanceState.getInt(STATE_MATCH_COINS_EARNED, 0)
         gameOver = savedInstanceState.getBoolean(STATE_GAME_OVER, false)
         paused = savedInstanceState.getBoolean(STATE_PAUSED, false)
-        softDrop = false
+        buttonSoftDrop = false
         stopHorizontalMoveRepeat()
         gameHandler.removeCallbacks(hideCoinIncomeHintRunnable)
         tvCoinIncomeHint?.apply {
@@ -301,6 +311,13 @@ class GameActivity : BaseActivity() {
         gameRoot = requireViewById<View>(R.id.gameRoot)
         boardView = requireViewById<TetrisBoardView>(R.id.boardView)
         boardView.setLandingGuideEnabled(true)
+        boardGestures = BoardGestureControls(boardView, { !paused && !gameOver }, ::dragHorizontally) { enabled ->
+            if (enabled) {
+                lastSoftDropTapMs = 0L
+                moveDownOnce()
+            }
+            setSoftDrop(enabled, fromBoard = true)
+        }
         nextPieceView = requireViewById<NextPieceView>(R.id.nextPieceView)
 
         tvCoins = requireViewById<TextView>(R.id.tvGameCoins)
@@ -332,20 +349,29 @@ class GameActivity : BaseActivity() {
             if (oneHanded) R.layout.game_controls_one_handed else R.layout.game_controls, host, false
         )
         if (oneHanded) {
+            val leftHanded = AppSettingsManager.isGameLeftHanded(this)
             val params = controls.getLayoutParams() as FrameLayout.LayoutParams
-            params.gravity = if (AppSettingsManager.isGameLeftHanded(this)) Gravity.START else Gravity.END
+            params.gravity = if (leftHanded) Gravity.START else Gravity.END
+            controls.layoutDirection = if (leftHanded) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
         }
         host.removeAllViews()
         host.addView(controls)
 
         bindHorizontalControl(R.id.btnMoveLeft, -1)
         bindHorizontalControl(R.id.btnMoveRight, 1)
-        requireViewById<View>(R.id.btnRotate).setOnClickListener(View.OnClickListener { v: View? ->
+        val rotate = View.OnClickListener {
             if (!paused && !gameOver) {
                 lastSoftDropTapMs = 0L
                 rotatePiece()
             }
-        })
+        }
+        requireViewById<View>(R.id.btnRotate).setOnClickListener(rotate)
+        val gesturesEnabled = AppSettingsManager.areBoardGesturesEnabled(this)
+        boardGestures.cancel()
+        boardView.setOnTouchListener(if (gesturesEnabled) boardGestures else null)
+        boardView.setOnClickListener(if (gesturesEnabled) rotate else null)
+        boardView.isClickable = gesturesEnabled
+        boardView.contentDescription = if (gesturesEnabled) getString(R.string.rotate) else null
         val down = requireViewById<View>(R.id.btnSoftDrop)
         val drop = requireViewById<View>(R.id.btnHardDrop)
         val separateDrop = AppSettingsManager.isGameDropSeparate(this)
@@ -455,6 +481,15 @@ class GameActivity : BaseActivity() {
         }
     }
 
+    private fun dragHorizontally(columns: Int) {
+        lastSoftDropTapMs = 0L
+        val direction = if (columns < 0) -1 else 1
+        for (step in 0 until kotlin.math.abs(columns)) {
+            if (!movePiece(0, direction)) break
+        }
+        renderGame()
+    }
+
     private fun bindHorizontalControl(viewId: Int, direction: Int) {
         bindHoldControl(
             requireViewById<View>(viewId), Runnable { moveHorizontallyOnce(direction) },
@@ -528,11 +563,10 @@ class GameActivity : BaseActivity() {
         }
     }
 
-    private fun setSoftDrop(enabled: Boolean) {
-        if (softDrop != enabled) {
-            softDrop = enabled
-            scheduleNextTick()
-        }
+    private fun setSoftDrop(enabled: Boolean, fromBoard: Boolean = false) {
+        val wasDropping = softDrop
+        if (fromBoard) boardSoftDrop = enabled else buttonSoftDrop = enabled
+        if (wasDropping != softDrop) scheduleNextTick()
     }
 
     private fun finishCombinedDropGesture(view: View, event: MotionEvent) {
@@ -568,7 +602,7 @@ class GameActivity : BaseActivity() {
         }
         freezeUntilMs = 0L
         coinBoostUntilMs = 0L
-        softDrop = false
+        buttonSoftDrop = false
         stopHorizontalMoveRepeat()
         gameOver = false
         gameBackCallback.isEnabled = true
@@ -666,7 +700,8 @@ class GameActivity : BaseActivity() {
             pausedAtMs = SystemClock.elapsedRealtime()
         }
         paused = true
-        softDrop = false
+        buttonSoftDrop = false
+        boardGestures.cancel()
         lastSoftDropTapMs = 0L
         stopHorizontalMoveRepeat()
         gameHandler.removeCallbacks(tickRunnable)
@@ -700,6 +735,7 @@ class GameActivity : BaseActivity() {
     }
 
     private fun spawnNextPiece(): Boolean {
+        boardGestures.cancel()
         lastSoftDropTapMs = 0L
         pieceSpawnUptimeMs = SystemClock.uptimeMillis()
         val piece = Tetromino(nextPieceType)
@@ -1194,7 +1230,7 @@ class GameActivity : BaseActivity() {
 
         val menu = MaterialAlertDialogBuilder(this)
             .setTitle(if (rotated) R.string.rotation_pause_title else R.string.game_paused)
-            .setView(createControlOptions())
+            .setView(createControlOptions(rotated))
             .setPositiveButton(
                 R.string.resume_game,
                 DialogInterface.OnClickListener { dialog: DialogInterface?, which: Int -> closePauseMenu() })
@@ -1202,20 +1238,19 @@ class GameActivity : BaseActivity() {
                 R.string.confirm_exit,
                 DialogInterface.OnClickListener { dialog: DialogInterface?, which: Int -> showExitConfirmDialog() })
             .setOnCancelListener(DialogInterface.OnCancelListener { dialog: DialogInterface? -> closePauseMenu() })
-        if (rotated) {
-            menu.setMessage(R.string.rotation_pause_message)
-        }
-        menu.show()
+        pauseDialog = menu.show()
     }
 
-    private fun createControlOptions(): View {
+    private fun createControlOptions(rotated: Boolean): View {
         val options = layoutInflater.inflate(R.layout.dialog_game_controls, null)
+        options.requireViewById<View>(R.id.rotationPauseHint).isGone = !rotated
         val preferences = options.requireViewById<GameControlPreferencesView>(R.id.gameControlPreferences)
         preferences.setOnPreferencesChanged(Runnable { this.bindGameControls() })
         return options
     }
 
     private fun closePauseMenu() {
+        pauseDialog = null
         pauseMenuShowing = false
         applyBlurEffect(false)
         if (canResumeGame()) {
@@ -1224,7 +1259,7 @@ class GameActivity : BaseActivity() {
     }
 
     private fun showExitConfirmDialog() {
-        MaterialAlertDialogBuilder(this)
+        pauseDialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.exit_game_title)
             .setPositiveButton(
                 R.string.confirm_exit,

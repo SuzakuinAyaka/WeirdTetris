@@ -21,6 +21,7 @@ object AppSettingsManager {
     private const val KEY_GAME_ONE_HANDED = "game_one_handed"
     private const val KEY_GAME_LEFT_HAND = "game_left_hand"
     private const val KEY_GAME_SEPARATE_DROP = "game_separate_drop"
+    private const val KEY_BOARD_GESTURES = "game_board_gestures"
     private const val KEY_COINS = "coins"
     private const val KEY_HIGH_SCORE = "high_score"
     private const val KEY_QUICK_SLOTS = "quick_slots"
@@ -172,6 +173,13 @@ object AppSettingsManager {
 
     fun isGameDropSeparate(context: Context): Boolean {
         return prefs(context).getBoolean(KEY_GAME_SEPARATE_DROP, true)
+    }
+
+    fun areBoardGesturesEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_BOARD_GESTURES, false)
+
+    fun setBoardGesturesEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit { putBoolean(KEY_BOARD_GESTURES, enabled) }
     }
 
     fun setGameDropSeparate(context: Context, separate: Boolean) {

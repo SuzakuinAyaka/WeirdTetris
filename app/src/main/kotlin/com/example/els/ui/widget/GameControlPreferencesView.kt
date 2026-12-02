@@ -17,6 +17,12 @@ class GameControlPreferencesView(context: Context, attrs: AttributeSet?) : Linea
         val oneHanded = requireViewById<MaterialSwitch>(R.id.switchOneHanded)
         val separateDrop = requireViewById<MaterialSwitch>(R.id.switchSeparateDrop)
         val handChoice = requireViewById<RadioGroup>(R.id.gameHandChoice)
+        val gestures = requireViewById<MaterialSwitch>(R.id.switchBoardGestures)
+        gestures.isChecked = AppSettingsManager.areBoardGesturesEnabled(context)
+        gestures.setOnCheckedChangeListener { _, checked ->
+            AppSettingsManager.setBoardGesturesEnabled(context, checked)
+            onPreferencesChanged.run()
+        }
 
         oneHanded.setChecked(AppSettingsManager.isGameOneHanded(context))
         separateDrop.setChecked(AppSettingsManager.isGameDropSeparate(context))

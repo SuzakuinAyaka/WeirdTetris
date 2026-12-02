@@ -49,7 +49,7 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="8dp"
         android:baselineAligned="false"
         android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
@@ -63,7 +63,8 @@
             style="@style/Widget.Els.GameDrop"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1.13"
+            android:layout_weight="1"
+            android:layout_marginEnd="20dp"
             android:contentDescription="@string/game_hard_drop"
             android:text="@string/game_drop"
             app:icon="@drawable/ic_game_drop_24" />
@@ -73,7 +74,6 @@
             style="@style/Widget.Els.GameControl"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:contentDescription="@string/soft_drop"
             android:text="@string/game_down"

@@ -3,6 +3,7 @@ package com.example.els.ui.game
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -17,6 +18,7 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isChecked
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isNotChecked
@@ -28,6 +30,7 @@ import com.example.els.R
 import com.example.els.core.AppSettingsManager
 import com.example.els.game.GameConstants
 import com.example.els.ui.settings.SettingsActivity
+import com.example.els.ui.widget.TetrisBoardView
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -57,8 +60,10 @@ class GameControlsTest {
     fun settingsControlPreferencesApplyToTheNextMatch() {
         val previousOneHanded = AppSettingsManager.isGameOneHanded(context)
         val previousSeparateDrop = AppSettingsManager.isGameDropSeparate(context)
+        val previousGestures = AppSettingsManager.areBoardGesturesEnabled(context)
         AppSettingsManager.setGameOneHanded(context, false)
         AppSettingsManager.setGameDropSeparate(context, true)
+        AppSettingsManager.setBoardGesturesEnabled(context, false)
         try {
             ActivityScenario.launch(SettingsActivity::class.java).use { settings ->
                 settings.onActivity { activity ->
@@ -66,6 +71,7 @@ class GameControlsTest {
                     val separateDrop = activity.requireViewById<View>(R.id.switchSeparateDrop)
                     oneHanded.performClick()
                     separateDrop.performClick()
+                    activity.requireViewById<View>(R.id.switchBoardGestures).performClick()
                 }
             }
             launchGame().use { game ->
@@ -75,6 +81,7 @@ class GameControlsTest {
                     val left = activity.requireViewById<View>(R.id.btnMoveLeft)
                     val right = activity.requireViewById<View>(R.id.btnMoveRight)
                     assertEquals(left.parent, right.parent)
+                    assertTrue(activity.requireViewById<View>(R.id.boardView).isClickable)
                     assertEquals(
                         View.GONE,
                         activity.requireViewById<View>(R.id.btnHardDrop).visibility
@@ -95,6 +102,7 @@ class GameControlsTest {
         } finally {
             AppSettingsManager.setGameOneHanded(context, previousOneHanded)
             AppSettingsManager.setGameDropSeparate(context, previousSeparateDrop)
+            AppSettingsManager.setBoardGesturesEnabled(context, previousGestures)
         }
     }
 
@@ -137,6 +145,7 @@ class GameControlsTest {
 
                 game.recreate()
                 onView(withId(R.id.switchOneHanded))
+                    .inRoot(isDialog())
                     .check(matches(isChecked()))
                 onView(withId(R.id.radioGameLeftHand))
                     .check(matches(isChecked()))
@@ -155,11 +164,110 @@ class GameControlsTest {
                 }
 
                 onView(withId(R.id.btnPauseGame)).perform(click())
+                onView(withId(R.id.radioGameRightHand)).perform(click())
+                onView(withText(R.string.resume_game)).perform(click())
+                game.onActivity { activity ->
+                    val left = activity.requireViewById<View>(R.id.btnMoveLeft)
+                    val right = activity.requireViewById<View>(R.id.btnMoveRight)
+                    val rotate = activity.requireViewById<View>(R.id.btnRotate)
+                    val down = activity.requireViewById<View>(R.id.btnSoftDrop)
+                    val drop = activity.requireViewById<View>(R.id.btnHardDrop)
+                    assertTrue(horizontalPosition(rotate) < horizontalPosition(left))
+                    assertTrue(horizontalPosition(left) < horizontalPosition(right))
+                    assertTrue(horizontalPosition(drop) < horizontalPosition(down))
+                }
+                onView(withId(R.id.btnPauseGame)).perform(click())
                 onView(withId(R.id.switchOneHanded)).perform(click())
             }
         } finally {
             AppSettingsManager.setGameOneHanded(context, previousMode)
             AppSettingsManager.setGameLeftHanded(context, previousSide)
+        }
+    }
+
+    @Test
+    fun boardGesturesSwitchDuringPlayAndNeverCarryOverToANewPiece() {
+        val previous = AppSettingsManager.areBoardGesturesEnabled(context)
+        AppSettingsManager.setBoardGesturesEnabled(context, false)
+        try {
+            launchGame().use { game ->
+                game.onActivity { activity ->
+                    val board = activity.requireViewById<View>(R.id.boardView)
+                    val rotation = saveState(activity).getInt("state_current_rotation")
+                    tap(board)
+                    assertEquals(rotation, saveState(activity).getInt("state_current_rotation"))
+                }
+                onView(withId(R.id.btnPauseGame)).perform(click())
+                onView(withId(R.id.switchBoardGestures)).perform(click())
+                onView(withText(R.string.resume_game)).perform(click())
+                game.onActivity { activity ->
+                    val board = activity.requireViewById<TetrisBoardView>(R.id.boardView)
+                    val bounds = RectF()
+                    val cell = board.getBoardBounds(bounds)
+                    val x = bounds.centerX()
+                    val y = bounds.centerY()
+                    val before = saveState(activity)
+                    if (!bounds.contains(0f, 0f)) {
+                        val start = SystemClock.uptimeMillis()
+                        touch(board, start, MotionEvent.ACTION_DOWN, 0f, 0f)
+                        touch(board, start, MotionEvent.ACTION_UP, 0f, 0f)
+                        assertEquals(before.getInt("state_current_rotation"), saveState(activity).getInt("state_current_rotation"))
+                    }
+                    tap(board)
+                    val rotation = saveState(activity).getInt("state_current_rotation")
+                    assertNotEquals(before.getInt("state_current_rotation"), rotation)
+
+                    val start = SystemClock.uptimeMillis()
+                    touch(board, start, MotionEvent.ACTION_DOWN, x, y)
+                    touch(board, start, MotionEvent.ACTION_MOVE, x + cell * 2.2f, y)
+                    assertEquals(before.getInt("state_current_col") + 2, saveState(activity).getInt("state_current_col"))
+                    touch(board, start, MotionEvent.ACTION_UP, x + cell * 0.9f, y)
+                    val after = saveState(activity)
+                    assertEquals(before.getInt("state_current_col") + 1, after.getInt("state_current_col"))
+                    assertEquals(rotation, after.getInt("state_current_rotation"))
+
+                    touch(board, start, MotionEvent.ACTION_DOWN, x, y)
+                    activity.requireViewById<View>(R.id.btnHardDrop).performClick()
+                    touch(board, start, MotionEvent.ACTION_UP, x, y)
+                    assertEquals(0, saveState(activity).getInt("state_current_rotation"))
+                }
+            }
+        } finally {
+            AppSettingsManager.setBoardGesturesEnabled(context, previous)
+        }
+    }
+
+    @Test
+    fun boardDownDragAcceleratesUntilReleasedWithoutHardDropping() {
+        val previous = AppSettingsManager.areBoardGesturesEnabled(context)
+        AppSettingsManager.setBoardGesturesEnabled(context, true)
+        try {
+            launchGame().use { game ->
+                val start = SystemClock.uptimeMillis()
+                var initialRow = 0
+                var releasedRow = 0
+                game.onActivity { activity ->
+                    val board = activity.requireViewById<View>(R.id.boardView)
+                    initialRow = saveState(activity).getInt("state_current_row")
+                    touch(board, start, MotionEvent.ACTION_DOWN, board.width / 2f, board.height / 2f)
+                    touch(board, start, MotionEvent.ACTION_MOVE, board.width / 2f, board.height * 0.75f)
+                }
+                SystemClock.sleep(250)
+                game.onActivity { activity ->
+                    val board = activity.requireViewById<View>(R.id.boardView)
+                    touch(board, start, MotionEvent.ACTION_UP, board.width / 2f, board.height * 0.75f)
+                    val state = saveState(activity)
+                    releasedRow = state.getInt("state_current_row")
+                    assertTrue(releasedRow >= initialRow + 2)
+                    assertEquals(0, countLockedCells(state))
+                }
+                SystemClock.sleep(250)
+                game.onActivity { activity ->
+                    assertEquals(releasedRow, saveState(activity).getInt("state_current_row"))
+                }
+            }
+        } finally {
+            AppSettingsManager.setBoardGesturesEnabled(context, previous)
         }
     }
 
@@ -199,6 +307,7 @@ class GameControlsTest {
                 onView(withId(R.id.switchSeparateDrop)).perform(click())
                 game.recreate()
                 onView(withId(R.id.switchSeparateDrop))
+                    .inRoot(isDialog())
                     .check(matches(isNotChecked()))
                 onView(withText(R.string.resume_game)).perform(click())
                 game.onActivity { activity ->
@@ -300,7 +409,7 @@ class GameControlsTest {
                 .check(matches(isDisplayed()))
 
             game.recreate()
-            onView(withText(R.string.resume_game)).perform(click())
+            onView(withText(R.string.resume_game)).inRoot(isDialog()).perform(click())
             onView(withText(R.string.resume_game)).check(doesNotExist())
 
             pressBack()
@@ -333,6 +442,15 @@ class GameControlsTest {
         } finally {
             down.recycle()
             up.recycle()
+        }
+    }
+
+    private fun touch(view: View, start: Long, action: Int, x: Float, y: Float) {
+        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0)
+        try {
+            view.dispatchTouchEvent(event)
+        } finally {
+            event.recycle()
         }
     }
 
