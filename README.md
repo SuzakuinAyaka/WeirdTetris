@@ -2,6 +2,16 @@
 
 一个基于 Kotlin 开发的 Android 俄罗斯方块项目，采用 Material You（Material 3）视觉风格，支持经典玩法与道具玩法。
 
+## 手机上怎么玩
+
+| 双手操作 | 单手操作（右手） | 暂停菜单 |
+| :---: | :---: | :---: |
+| [<img src="docs/screenshots/two-handed.png" width="220" alt="双手布局，左移和右移分别位于底部两端">](docs/screenshots/two-handed.png) | [<img src="docs/screenshots/one-handed.png" width="220" alt="右手布局，方向键并排靠近右下角">](docs/screenshots/one-handed.png) | [<img src="docs/screenshots/board-gestures.png" width="220" alt="暂停菜单中的惯用手、独立落底键和棋盘手势开关">](docs/screenshots/board-gestures.png) |
+
+- **双手玩**时，用左拇指左移、右拇指右移。轻点移动一格，按住连续移动。轻点下移可以微调，按住下移会加速，点「落底」会立即锁定方块。
+- **单手玩**时，在暂停菜单开启「单手模式」，选择左手或右手。按键会靠向所选一侧，两个方向键始终按左、右顺序排列。
+- **在棋盘上操作**时，先到「设置 → 操作偏好」或暂停菜单开启「棋盘手势」。轻点旋转，横拖移动，向下拖住加速，松手恢复正常速度。手势默认关闭，开启后底部按键也可以照常用。
+
 ## 仓库地址
 
 - GitHub: <https://github.com/SuzakuinAyaka/WeirdTetris>
