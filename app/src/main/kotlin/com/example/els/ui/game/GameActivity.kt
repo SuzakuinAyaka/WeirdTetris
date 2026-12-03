@@ -1243,8 +1243,28 @@ class GameActivity : BaseActivity() {
             .setNegativeButton(
                 R.string.confirm_exit,
                 DialogInterface.OnClickListener { dialog: DialogInterface?, which: Int -> showExitConfirmDialog() })
+            .setNeutralButton(
+                R.string.restart,
+                DialogInterface.OnClickListener { dialog: DialogInterface?, which: Int -> showRestartConfirmDialog() })
             .setOnCancelListener(DialogInterface.OnCancelListener { dialog: DialogInterface? -> closePauseMenu() })
         pauseDialog = menu.show()
+    }
+
+    private fun showRestartConfirmDialog() {
+        pauseDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.restart_game_title)
+            .setPositiveButton(
+                R.string.restart,
+                DialogInterface.OnClickListener { dialog: DialogInterface?, which: Int ->
+                    pauseDialog = null
+                    applyBlurEffect(false)
+                    startNewGame()
+                })
+            .setNegativeButton(
+                R.string.cancel,
+                DialogInterface.OnClickListener { dialog: DialogInterface?, which: Int -> returnToPauseMenu() })
+            .setOnCancelListener(DialogInterface.OnCancelListener { dialog: DialogInterface? -> returnToPauseMenu() })
+            .show()
     }
 
     private fun createControlOptions(rotated: Boolean): View {

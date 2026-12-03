@@ -560,6 +560,52 @@ class GameControlsTest {
         }
     }
 
+    @Test
+    fun pauseMenuRestartRequiresConfirmationAndResetsCurrentMatch() {
+        val previousSeparateDrop = AppSettingsManager.isGameDropSeparate(context)
+        AppSettingsManager.setGameDropSeparate(context, true)
+        try {
+            launchGame().use { game ->
+                onView(withId(R.id.btnHardDrop)).perform(click())
+                game.onActivity { activity ->
+                    val board = saveState(activity).getIntArray("state_board")!!
+                    assertTrue("落底后棋盘应已有方块", board.any { it != 0 })
+                }
+
+                onView(withId(R.id.btnPauseGame)).perform(click())
+                onView(withText(R.string.restart))
+                    .inRoot(isDialog())
+                    .check(matches(isDisplayed()))
+                    .perform(click())
+
+                onView(withText(R.string.restart_game_title))
+                    .inRoot(isDialog())
+                    .check(matches(isDisplayed()))
+                onView(withText(R.string.cancel)).perform(click())
+                onView(withText(R.string.resume_game))
+                    .inRoot(isDialog())
+                    .check(matches(isDisplayed()))
+
+                onView(withText(R.string.restart)).perform(click())
+                onView(withText(R.string.restart))
+                    .inRoot(isDialog())
+                    .perform(click())
+                onView(withText(R.string.resume_game)).check(doesNotExist())
+
+                game.onActivity { activity ->
+                    val state = saveState(activity)
+                    val board = state.getIntArray("state_board")!!
+                    assertTrue("重新开局后棋盘应已清空", board.all { it == 0 })
+                    assertEquals(0, state.getInt("state_score"))
+                    assertEquals(0, state.getInt("state_lines"))
+                    assertEquals(false, state.getBoolean("state_paused"))
+                }
+            }
+        } finally {
+            AppSettingsManager.setGameDropSeparate(context, previousSeparateDrop)
+        }
+    }
+
     private fun launchGame(): ActivityScenario<GameActivity> {
         val intent = Intent(context, GameActivity::class.java)
         intent.putExtra(GameConstants.EXTRA_ITEM_MODE_ENABLED, false)

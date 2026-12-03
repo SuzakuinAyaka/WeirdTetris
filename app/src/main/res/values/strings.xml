@@ -163,6 +163,7 @@
     <string name="exit_summary_title">Match Summary</string>
     <string name="settlement_message">Duration: %1$s\nMode: %2$s\nLines Cleared: %3$d\nCoins Earned: %4$d</string>
     <string name="restart">Restart</string>
+    <string name="restart_game_title">Restart this match?</string>
     <string name="back_to_welcome">Back to Welcome</string>
     <string name="back">Back</string>
     <string name="go_shop">Go to Shop</string>

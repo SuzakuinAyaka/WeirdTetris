@@ -162,6 +162,7 @@
     <string name="exit_summary_title">对局结算</string>
     <string name="settlement_message">时长：%1$s\n模式：%2$s\n消除行数：%3$d\n获得金币：%4$d</string>
     <string name="restart">重新开始</string>
+    <string name="restart_game_title">重新开始当前对局？</string>
     <string name="back_to_welcome">返回欢迎页</string>
     <string name="back">返回</string>
     <string name="go_shop">前往商店</string>
