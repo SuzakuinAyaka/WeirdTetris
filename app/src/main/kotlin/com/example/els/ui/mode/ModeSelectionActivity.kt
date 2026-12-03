@@ -24,6 +24,8 @@ import com.example.els.ui.base.BaseActivity
 import com.example.els.ui.game.GameActivity
 import com.example.els.ui.shop.ShopActivity
 import com.example.els.ui.widget.GameControlPreferencesView
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -31,6 +33,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 class ModeSelectionActivity : BaseActivity() {
+    private lateinit var cardEndless: MaterialCardView
+    private lateinit var cardChallenge: MaterialCardView
     private lateinit var switchItemMode: MaterialSwitch
     private lateinit var switchCustomSpeed: MaterialSwitch
     private lateinit var tvItemModeHint: TextView
@@ -43,6 +47,7 @@ class ModeSelectionActivity : BaseActivity() {
     private var modeScrollView: NestedScrollView? = null
     private var shopEntryAnimator: ValueAnimator? = null
     private var customSpeedAnimator: ValueAnimator? = null
+    private var selectedMode: String = GameConstants.MODE_ENDLESS
     private var selectedCustomSpeedLevel = GameConstants.CUSTOM_SPEED_DEFAULT
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,33 +64,37 @@ class ModeSelectionActivity : BaseActivity() {
         cardCustomSpeedConfig = findViewById<View?>(R.id.cardCustomSpeedConfig)
         inputCustomSpeed = findViewById<MaterialAutoCompleteTextView?>(R.id.inputCustomSpeed)
         modeScrollView = findViewById<NestedScrollView?>(R.id.modeScrollView)
-        val cardEndless = requireViewById<View>(R.id.cardModeEndless)
-        val cardChallenge = requireViewById<View>(R.id.cardModeChallenge)
+        cardEndless = requireViewById<MaterialCardView>(R.id.cardModeEndless)
+        cardChallenge = requireViewById<MaterialCardView>(R.id.cardModeChallenge)
         val cardGameControls = requireViewById<View>(R.id.cardGameControls)
+        val btnStartSelectedGame = requireViewById<View>(R.id.btnStartSelectedGame)
 
+        selectedMode = AppSettingsManager.getLastGameMode(this)
+        selectedCustomSpeedLevel = AppSettingsManager.getLastCustomSpeedLevel(this)
         setupCustomSpeedInput()
 
-        switchItemMode.setChecked(AppSettingsManager.isItemModeEnabled(this))
-        switchCustomSpeed.setChecked(false)
-        setCustomSpeedConfigVisible(false, false)
+        val savedItemMode = AppSettingsManager.isLastItemModeEnabled(this)
+        val savedCustomSpeed = AppSettingsManager.isLastCustomSpeedEnabled(this)
+        switchItemMode.setChecked(savedItemMode)
+        switchCustomSpeed.setChecked(savedCustomSpeed)
+        setCustomSpeedConfigVisible(savedCustomSpeed, false)
         updateModePresentation(false)
+        bindModeSelection()
 
         switchItemMode.setOnCheckedChangeListener(CompoundButton.OnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
-            updateModePresentation(
-                true
-            )
+            updateModePresentation(true)
+            persistCurrentSelection()
         })
         switchCustomSpeed.setOnCheckedChangeListener(
             CompoundButton.OnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
-                setCustomSpeedConfigVisible(
-                    isChecked,
-                    true
-                )
+                setCustomSpeedConfigVisible(isChecked, true)
+                persistCurrentSelection()
             }
         )
 
-        cardEndless.setOnClickListener(View.OnClickListener { v: View? -> openGame(GameConstants.MODE_ENDLESS) })
-        cardChallenge.setOnClickListener(View.OnClickListener { v: View? -> openGame(GameConstants.MODE_CHALLENGE) })
+        cardEndless.setOnClickListener(View.OnClickListener { v: View? -> selectMode(GameConstants.MODE_ENDLESS) })
+        cardChallenge.setOnClickListener(View.OnClickListener { v: View? -> selectMode(GameConstants.MODE_CHALLENGE) })
+        btnStartSelectedGame.setOnClickListener(View.OnClickListener { v: View? -> openGame(selectedMode) })
         cardShopEntry!!.setOnClickListener(View.OnClickListener { v: View? -> openShop() })
         cardGameControls.setOnClickListener(View.OnClickListener { v: View? -> showGameControlsDialog() })
         updateGameControlsSummary()
@@ -129,15 +138,62 @@ class ModeSelectionActivity : BaseActivity() {
             } else {
                 selectedCustomSpeedLevel = GameConstants.CUSTOM_SPEED_DEFAULT
             }
+            persistCurrentSelection()
         })
 
-        selectedCustomSpeedLevel = GameConstants.CUSTOM_SPEED_DEFAULT
-        inputCustomSpeed!!.setText(labels[0], false)
+        val initialIndex = when (selectedCustomSpeedLevel) {
+            GameConstants.CUSTOM_SPEED_FAST -> 1
+            GameConstants.CUSTOM_SPEED_VERY_FAST -> 2
+            else -> 0
+        }
+        inputCustomSpeed!!.setText(labels[initialIndex], false)
+    }
+
+    private fun selectMode(mode: String) {
+        selectedMode = if (mode == GameConstants.MODE_CHALLENGE) {
+            GameConstants.MODE_CHALLENGE
+        } else {
+            GameConstants.MODE_ENDLESS
+        }
+        bindModeSelection()
+        persistCurrentSelection()
+    }
+
+    private fun bindModeSelection() {
+        val endlessSelected = selectedMode != GameConstants.MODE_CHALLENGE
+        cardEndless.isSelected = endlessSelected
+        cardChallenge.isSelected = !endlessSelected
+
+        val selectedColor = MaterialColors.getColor(
+            this,
+            com.google.android.material.R.attr.colorPrimary,
+            -0x1000000
+        )
+        val normalColor = MaterialColors.getColor(
+            this,
+            com.google.android.material.R.attr.colorOutline,
+            -0x77777778
+        )
+        val density = resources.displayMetrics.density
+        cardEndless.strokeColor = if (endlessSelected) selectedColor else normalColor
+        cardChallenge.strokeColor = if (endlessSelected) normalColor else selectedColor
+        cardEndless.strokeWidth = ((if (endlessSelected) 2f else 1f) * density).toInt()
+        cardChallenge.strokeWidth = ((if (endlessSelected) 1f else 2f) * density).toInt()
+    }
+
+    private fun persistCurrentSelection() {
+        AppSettingsManager.saveLastGameLaunchConfig(
+            this,
+            selectedMode,
+            switchItemMode.isChecked(),
+            switchCustomSpeed.isChecked(),
+            GameConstants.normalizeCustomSpeedLevel(selectedCustomSpeedLevel)
+        )
     }
 
     private fun updateModePresentation(animateShopEntry: Boolean) {
         val itemEnabled = switchItemMode.isChecked()
-        switchItemMode.setText(if (itemEnabled) R.string.item_mode_toggle_enabled else R.string.item_mode_toggle_disabled)
+        switchItemMode.setText(R.string.item_mode_toggle_enabled)
         val styleName = getString(if (itemEnabled) R.string.play_style_item_mode else R.string.play_style_classic_mode)
         tvModeEndlessName.setText(
             getString(

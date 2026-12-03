@@ -23,8 +23,8 @@
     <string name="mode_challenge">挑战模式</string>
     <string name="mode_endless_desc">速度稳定，节奏更平稳，适合持续挑战。</string>
     <string name="mode_challenge_desc">随等级提升而加速，需要更快反应。</string>
-    <string name="item_mode_toggle">本局启用道具模式</string>
-    <string name="item_mode_toggle_enabled">启用道具模式</string>
+    <string name="item_mode_toggle">开启道具模式</string>
+    <string name="item_mode_toggle_enabled">开启道具模式</string>
     <string name="item_mode_toggle_disabled">禁用道具模式</string>
     <string name="item_mode_hint_enabled">已启用道具模式。可获得金币并使用道具。适合喜欢决策的玩家。</string>
     <string name="item_mode_hint_disabled">已禁用道具模式。本局不会获得金币。适合喜欢最原汁原味玩法的玩家。</string>
