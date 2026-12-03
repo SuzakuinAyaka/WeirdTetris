@@ -22,6 +22,7 @@ object AppSettingsManager {
     private const val KEY_LINE_CLEAR_HAPTICS_ENABLED = "line_clear_haptics_enabled"
     private const val KEY_GAME_ONE_HANDED = "game_one_handed"
     private const val KEY_GAME_LEFT_HAND = "game_left_hand"
+    private const val KEY_GAME_ONE_HANDED_RAISE_BOTTOM = "game_one_handed_raise_bottom"
     private const val KEY_GAME_SEPARATE_DROP = "game_separate_drop"
     private const val KEY_BOARD_GESTURES = "game_board_gestures"
     private const val KEY_LAST_GAME_MODE = "last_game_mode"
@@ -189,6 +190,14 @@ object AppSettingsManager {
 
     fun setGameLeftHanded(context: Context, leftHanded: Boolean) {
         prefs(context).edit { putBoolean(KEY_GAME_LEFT_HAND, leftHanded) }
+    }
+
+    fun isGameOneHandedRaiseBottom(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_GAME_ONE_HANDED_RAISE_BOTTOM, false)
+    }
+
+    fun setGameOneHandedRaiseBottom(context: Context, raised: Boolean) {
+        prefs(context).edit { putBoolean(KEY_GAME_ONE_HANDED_RAISE_BOTTOM, raised) }
     }
 
     fun isGameDropSeparate(context: Context): Boolean {

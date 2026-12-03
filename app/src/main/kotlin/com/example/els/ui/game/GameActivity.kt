@@ -350,8 +350,14 @@ class GameActivity : BaseActivity() {
         )
         if (oneHanded) {
             val leftHanded = AppSettingsManager.isGameLeftHanded(this)
+            val raiseBottom = AppSettingsManager.isGameOneHandedRaiseBottom(this)
             val params = controls.getLayoutParams() as FrameLayout.LayoutParams
             params.gravity = if (leftHanded) Gravity.START else Gravity.END
+            params.bottomMargin = if (raiseBottom) {
+                (ONE_HANDED_RAISE_BOTTOM_DP * resources.displayMetrics.density).toInt()
+            } else {
+                0
+            }
             controls.layoutDirection = if (leftHanded) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
         }
         host.removeAllViews()
@@ -1350,6 +1356,7 @@ class GameActivity : BaseActivity() {
     }
 
     companion object {
+        private const val ONE_HANDED_RAISE_BOTTOM_DP = 44
         private const val HORIZONTAL_MOVE_INITIAL_DELAY_MS = 180L
         private const val HORIZONTAL_MOVE_REPEAT_DELAY_MS = 70L
         private const val SOFT_DROP_TAP_DURATION_MS = 180L

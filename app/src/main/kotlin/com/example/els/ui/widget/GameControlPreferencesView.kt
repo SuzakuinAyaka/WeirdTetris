@@ -15,8 +15,10 @@ class GameControlPreferencesView(context: Context, attrs: AttributeSet?) : Linea
     override fun onFinishInflate() {
         super.onFinishInflate()
         val oneHanded = requireViewById<MaterialSwitch>(R.id.switchOneHanded)
+        val oneHandedOptions = requireViewById<LinearLayout>(R.id.layoutOneHandedOptions)
         val separateDrop = requireViewById<MaterialSwitch>(R.id.switchSeparateDrop)
         val handChoice = requireViewById<RadioGroup>(R.id.gameHandChoice)
+        val raiseBottom = requireViewById<MaterialSwitch>(R.id.switchOneHandedRaiseBottom)
         val gestures = requireViewById<MaterialSwitch>(R.id.switchBoardGestures)
         gestures.isChecked = AppSettingsManager.areBoardGesturesEnabled(context)
         gestures.setOnCheckedChangeListener { _, checked ->
@@ -26,7 +28,8 @@ class GameControlPreferencesView(context: Context, attrs: AttributeSet?) : Linea
 
         oneHanded.setChecked(AppSettingsManager.isGameOneHanded(context))
         separateDrop.setChecked(AppSettingsManager.isGameDropSeparate(context))
-        handChoice.setVisibility(if (oneHanded.isChecked()) VISIBLE else GONE)
+        raiseBottom.isChecked = AppSettingsManager.isGameOneHandedRaiseBottom(context)
+        oneHandedOptions.visibility = if (oneHanded.isChecked()) VISIBLE else GONE
         handChoice.check(
             if (AppSettingsManager.isGameLeftHanded(context))
                 R.id.radioGameLeftHand
@@ -36,13 +39,17 @@ class GameControlPreferencesView(context: Context, attrs: AttributeSet?) : Linea
 
         oneHanded.setOnCheckedChangeListener(CompoundButton.OnCheckedChangeListener { button: CompoundButton?, checked: Boolean ->
             AppSettingsManager.setGameOneHanded(context, checked)
-            handChoice.setVisibility(if (checked) VISIBLE else GONE)
+            oneHandedOptions.visibility = if (checked) VISIBLE else GONE
             onPreferencesChanged.run()
         })
         handChoice.setOnCheckedChangeListener(RadioGroup.OnCheckedChangeListener { group: RadioGroup?, checkedId: Int ->
             AppSettingsManager.setGameLeftHanded(context, checkedId == R.id.radioGameLeftHand)
             onPreferencesChanged.run()
         })
+        raiseBottom.setOnCheckedChangeListener { _, checked ->
+            AppSettingsManager.setGameOneHandedRaiseBottom(context, checked)
+            onPreferencesChanged.run()
+        }
         separateDrop.setOnCheckedChangeListener(CompoundButton.OnCheckedChangeListener { button: CompoundButton?, checked: Boolean ->
             AppSettingsManager.setGameDropSeparate(context, checked)
             onPreferencesChanged.run()

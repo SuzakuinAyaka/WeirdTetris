@@ -63,11 +63,66 @@ class GameControlsTest {
         launchGame().use { game ->
             game.onActivity { activity ->
                 val scoreCard = activity.requireViewById<View>(R.id.tvGameScore).parent.parent as View
+                val statusCard = activity.findViewById<View>(R.id.gameStatusCard)
                 val nextCard = activity.requireViewById<View>(R.id.nextPieceView).parent.parent as View
-                // 只有手机竖屏把两张卡片并排放置。
+                // 只有手机竖屏把三张顶部卡片并排放置。
                 assumeTrue(scoreCard.parent === nextCard.parent)
                 assertEquals(scoreCard.height, nextCard.height)
+                if (statusCard != null) {
+                    assertEquals(scoreCard.parent, statusCard.parent)
+                    assertEquals(scoreCard.height, statusCard.height)
+                    assertTrue(horizontalPosition(scoreCard) < horizontalPosition(statusCard))
+                    assertTrue(horizontalPosition(statusCard) < horizontalPosition(nextCard))
+                }
             }
+        }
+    }
+
+    @Test
+    fun oneHandedRaiseBottomOptionAppearsOnlyInOneHandedModeAndLiftsControls() {
+        val previousOneHanded = AppSettingsManager.isGameOneHanded(context)
+        val previousRaiseBottom = AppSettingsManager.isGameOneHandedRaiseBottom(context)
+        AppSettingsManager.setGameOneHanded(context, false)
+        AppSettingsManager.setGameOneHandedRaiseBottom(context, false)
+        try {
+            launchGame().use { game ->
+                onView(withId(R.id.btnPauseGame)).perform(click())
+                onView(withId(R.id.switchOneHandedRaiseBottom))
+                    .inRoot(isDialog())
+                    .check(matches(org.hamcrest.Matchers.not(isDisplayed())))
+
+                onView(withId(R.id.switchOneHanded)).perform(click())
+                onView(withId(R.id.switchOneHandedRaiseBottom))
+                    .check(matches(isDisplayed()))
+                    .check(matches(isNotChecked()))
+                onView(withText(R.string.resume_game)).perform(click())
+
+                var normalBottomY = 0
+                game.onActivity { activity ->
+                    normalBottomY = verticalPosition(activity.requireViewById<View>(R.id.btnMoveLeft))
+                }
+
+                onView(withId(R.id.btnPauseGame)).perform(click())
+                onView(withId(R.id.switchOneHandedRaiseBottom)).perform(click())
+                onView(withText(R.string.resume_game)).perform(click())
+
+                game.onActivity { activity ->
+                    val raisedBottomY = verticalPosition(activity.requireViewById<View>(R.id.btnMoveLeft))
+                    assertTrue(
+                        "开启抬高底部后单手按键应明显上移（normal=$normalBottomY, raised=$raisedBottomY）",
+                        raisedBottomY < normalBottomY
+                    )
+                }
+
+                onView(withId(R.id.btnPauseGame)).perform(click())
+                onView(withId(R.id.switchOneHanded)).perform(click())
+                onView(withId(R.id.switchOneHandedRaiseBottom))
+                    .check(matches(org.hamcrest.Matchers.not(isDisplayed())))
+                onView(withText(R.string.resume_game)).perform(click())
+            }
+        } finally {
+            AppSettingsManager.setGameOneHanded(context, previousOneHanded)
+            AppSettingsManager.setGameOneHandedRaiseBottom(context, previousRaiseBottom)
         }
     }
 
@@ -510,6 +565,12 @@ class GameControlsTest {
         val location = IntArray(2)
         view.getLocationOnScreen(location)
         return location[0]
+    }
+
+    private fun verticalPosition(view: View): Int {
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        return location[1]
     }
 
     private fun tap(view: View) {

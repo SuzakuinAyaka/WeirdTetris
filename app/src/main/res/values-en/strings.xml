@@ -134,6 +134,8 @@
     <string name="game_one_handed">One-handed mode</string>
     <string name="game_left_hand">Left hand</string>
     <string name="game_right_hand">Right hand</string>
+    <string name="game_one_handed_raise_bottom">Raise bottom controls</string>
+    <string name="game_one_handed_raise_bottom_hint">Lift the one-handed keypad higher for easier thumb reach and fewer edge-gesture misfires.</string>
     <string name="game_separate_drop">Separate drop button</string>
     <string name="game_board_gestures">Board gestures</string>
     <string name="game_board_gestures_hint">Tap the board to rotate. Drag sideways to move. Drag down and hold to fall faster, then lift to return to normal speed.</string>
