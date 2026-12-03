@@ -43,7 +43,6 @@ class SettingsActivity : BaseActivity() {
     private lateinit var rgColorPreset: RadioGroup
     private var layoutColorPresetSection: View? = null
     private lateinit var switchDynamicColor: MaterialSwitch
-    private lateinit var switchItemModeDefault: MaterialSwitch
     private lateinit var switchLineClearHaptics: MaterialSwitch
     private lateinit var spLanguage: Spinner
     private var cardProjectFooter: View? = null
@@ -66,7 +65,6 @@ class SettingsActivity : BaseActivity() {
         rgColorPreset = requireViewById<RadioGroup>(R.id.rgColorPreset)
         layoutColorPresetSection = findViewById<View?>(R.id.layoutColorPresetSection)
         switchDynamicColor = requireViewById<MaterialSwitch>(R.id.switchDynamicColor)
-        switchItemModeDefault = requireViewById<MaterialSwitch>(R.id.switchDefaultItemMode)
         switchLineClearHaptics = requireViewById<MaterialSwitch>(R.id.switchLineClearHaptics)
         spLanguage = requireViewById<Spinner>(R.id.spLanguage)
         cardProjectFooter = findViewById<View?>(R.id.cardProjectFooter)
@@ -197,7 +195,6 @@ class SettingsActivity : BaseActivity() {
         switchDynamicColor.setEnabled(!retro)
         setColorPresetEnabled(!retro && !dynamicEnabled, false)
 
-        switchItemModeDefault.setChecked(AppSettingsManager.isItemModeEnabled(this))
         switchLineClearHaptics.setChecked(AppSettingsManager.isLineClearHapticsEnabled(this))
 
         val language = AppSettingsManager.getLanguage(this)
@@ -258,13 +255,6 @@ class SettingsActivity : BaseActivity() {
             }
             AppSettingsManager.setColorPreset(this, preset)
             recreate()
-        })
-
-        switchItemModeDefault.setOnCheckedChangeListener(CompoundButton.OnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
-            if (suppressRealtimeCallbacks) {
-                return@OnCheckedChangeListener
-            }
-            AppSettingsManager.setItemModeEnabled(this, isChecked)
         })
 
         switchLineClearHaptics.setOnCheckedChangeListener(CompoundButton.OnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->

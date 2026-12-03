@@ -52,9 +52,6 @@
     <string name="language_system">System Default</string>
     <string name="language_zh">Chinese</string>
     <string name="language_en">English</string>
-    <string name="default_item_mode">Enable Item Features on Home</string>
-    <string name="default_item_mode_title">Default Item Mode</string>
-    <string name="default_item_mode_desc">Automatically enable item mode when entering mode selection.</string>
     <string name="line_clear_haptics">Line Clear Haptics</string>
     <string name="line_clear_haptics_title">Line Clear Haptics</string>
     <string name="line_clear_haptics_desc">Lightly vibrate the device each time lines are cleared.</string>

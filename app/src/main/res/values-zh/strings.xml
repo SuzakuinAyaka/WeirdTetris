@@ -52,9 +52,6 @@
     <string name="language_system">系统默认</string>
     <string name="language_zh">中文</string>
     <string name="language_en">英文</string>
-    <string name="default_item_mode">首页默认启用道具功能</string>
-    <string name="default_item_mode_title">默认道具模式</string>
-    <string name="default_item_mode_desc">进入模式选择页时自动默认启用道具模式。</string>
     <string name="line_clear_haptics">消行动效震动</string>
     <string name="line_clear_haptics_title">消行震动</string>
     <string name="line_clear_haptics_desc">每次消除方块行时，设备轻微震动一次。</string>

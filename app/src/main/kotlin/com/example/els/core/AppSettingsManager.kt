@@ -160,12 +160,9 @@ object AppSettingsManager {
         prefs(context).edit { putString(KEY_LANGUAGE, language) }
     }
 
+    /** 读取旧版设置页保存的道具偏好，供没有道具模式选择记录时沿用。 */
     fun isItemModeEnabled(context: Context): Boolean {
         return prefs(context).getBoolean(KEY_ITEM_MODE_ENABLED, false)
-    }
-
-    fun setItemModeEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit { putBoolean(KEY_ITEM_MODE_ENABLED, enabled) }
     }
 
     fun isLineClearHapticsEnabled(context: Context): Boolean {
