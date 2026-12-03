@@ -291,13 +291,17 @@ class GameControlsTest {
                 game.onActivity { activity ->
                     val left = activity.requireViewById<View>(R.id.btnMoveLeft)
                     val right = activity.requireViewById<View>(R.id.btnMoveRight)
+                    val down = activity.requireViewById<View>(R.id.btnSoftDrop)
                     val rotate = activity.requireViewById<View>(R.id.btnRotate)
+                    val drop = activity.requireViewById<View>(R.id.btnHardDrop)
                     assertEquals(
                         horizontalPosition(activity.requireViewById<View>(R.id.gameControlsHost)),
                         horizontalPosition(left)
                     )
                     assertTrue(horizontalPosition(left) < horizontalPosition(right))
-                    assertTrue(horizontalPosition(right) < horizontalPosition(rotate))
+                    assertTrue(horizontalPosition(right) < horizontalPosition(down))
+                    assertTrue(horizontalPosition(rotate) < horizontalPosition(drop))
+                    assertTrue(verticalPosition(rotate) < verticalPosition(down))
                 }
 
                 onView(withId(R.id.btnPauseGame)).perform(click())
@@ -309,9 +313,10 @@ class GameControlsTest {
                     val rotate = activity.requireViewById<View>(R.id.btnRotate)
                     val down = activity.requireViewById<View>(R.id.btnSoftDrop)
                     val drop = activity.requireViewById<View>(R.id.btnHardDrop)
-                    assertTrue(horizontalPosition(rotate) < horizontalPosition(left))
+                    assertTrue(horizontalPosition(down) < horizontalPosition(left))
                     assertTrue(horizontalPosition(left) < horizontalPosition(right))
-                    assertTrue(horizontalPosition(drop) < horizontalPosition(down))
+                    assertTrue(horizontalPosition(drop) < horizontalPosition(rotate))
+                    assertTrue(verticalPosition(rotate) < verticalPosition(down))
                 }
                 onView(withId(R.id.btnPauseGame)).perform(click())
                 onView(withId(R.id.switchOneHanded)).perform(click())

@@ -12,16 +12,16 @@
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSoftDrop"
+            android:id="@+id/btnRotate"
             style="@style/Widget.Els.GameControl"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/soft_drop"
+            android:contentDescription="@string/rotate"
             android:minHeight="48dp"
             android:paddingVertical="4dp"
-            android:text="@string/game_down"
-            app:icon="@drawable/ic_game_down_24" />
+            android:text="@string/rotate"
+            app:icon="@drawable/ic_rotate_24" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnHardDrop"
@@ -79,17 +79,17 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRotate"
+            android:id="@+id/btnSoftDrop"
             style="@style/Widget.Els.GameControl"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:contentDescription="@string/rotate"
+            android:contentDescription="@string/soft_drop"
             android:minHeight="48dp"
             android:paddingVertical="4dp"
-            android:text="@string/rotate"
-            app:icon="@drawable/ic_rotate_24" />
+            android:text="@string/game_down"
+            app:icon="@drawable/ic_game_down_24" />
 
     </LinearLayout>
 
