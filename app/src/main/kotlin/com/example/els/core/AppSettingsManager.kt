@@ -23,6 +23,8 @@ object AppSettingsManager {
     private const val KEY_GAME_ONE_HANDED = "game_one_handed"
     private const val KEY_GAME_LEFT_HAND = "game_left_hand"
     private const val KEY_GAME_ONE_HANDED_RAISE_BOTTOM = "game_one_handed_raise_bottom"
+    private const val KEY_GAME_ONE_HANDED_HEIGHT = "game_one_handed_height"
+    private const val KEY_GAME_TWO_HANDED_HEIGHT = "game_two_handed_height"
     private const val KEY_GAME_SEPARATE_DROP = "game_separate_drop"
     private const val KEY_BOARD_GESTURES = "game_board_gestures"
     private const val KEY_LAST_GAME_MODE = "last_game_mode"
@@ -189,13 +191,22 @@ object AppSettingsManager {
         prefs(context).edit { putBoolean(KEY_GAME_LEFT_HAND, leftHanded) }
     }
 
-    fun isGameOneHandedRaiseBottom(context: Context): Boolean {
-        return prefs(context).getBoolean(KEY_GAME_ONE_HANDED_RAISE_BOTTOM, false)
+    fun getGameControlHeight(context: Context, oneHanded: Boolean): GameControlHeight {
+        val preferences = prefs(context)
+        val stored = preferences.getString(gameControlHeightKey(oneHanded), null)
+        GameControlHeight.entries.firstOrNull { it.preferenceValue == stored }?.let { return it }
+        // 新偏好优先，未保存新偏好时沿用旧版单手开关。
+        return if (oneHanded && preferences.contains(KEY_GAME_ONE_HANDED_RAISE_BOTTOM) &&
+            !preferences.getBoolean(KEY_GAME_ONE_HANDED_RAISE_BOTTOM, false)
+        ) GameControlHeight.ORIGINAL else GameControlHeight.RAISED
     }
 
-    fun setGameOneHandedRaiseBottom(context: Context, raised: Boolean) {
-        prefs(context).edit { putBoolean(KEY_GAME_ONE_HANDED_RAISE_BOTTOM, raised) }
+    fun setGameControlHeight(context: Context, oneHanded: Boolean, height: GameControlHeight) {
+        prefs(context).edit { putString(gameControlHeightKey(oneHanded), height.preferenceValue) }
     }
+
+    private fun gameControlHeightKey(oneHanded: Boolean) =
+        if (oneHanded) KEY_GAME_ONE_HANDED_HEIGHT else KEY_GAME_TWO_HANDED_HEIGHT
 
     fun isGameDropSeparate(context: Context): Boolean {
         return prefs(context).getBoolean(KEY_GAME_SEPARATE_DROP, true)

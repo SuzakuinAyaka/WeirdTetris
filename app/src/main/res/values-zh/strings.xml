@@ -131,8 +131,11 @@
     <string name="game_one_handed">单手模式</string>
     <string name="game_left_hand">左手</string>
     <string name="game_right_hand">右手</string>
-    <string name="game_one_handed_raise_bottom">抬高底部按键</string>
-    <string name="game_one_handed_raise_bottom_hint">将单手操控区向上抬高，拇指操作更顺手，减少误触底部手势条。</string>
+    <string name="game_control_height">按键高度</string>
+    <string name="game_control_height_original">原位</string>
+    <string name="game_control_height_raised">抬高</string>
+    <string name="game_control_height_high">高位</string>
+    <string name="game_control_height_hint">单手和双手分别记住高度。高位可能略微缩小棋盘。</string>
     <string name="game_separate_drop">独立落底键</string>
     <string name="game_board_gestures">棋盘手势</string>
     <string name="game_board_gestures_hint">轻点棋盘旋转，横拖移动。向下拖住加速，松手恢复正常速度。</string>

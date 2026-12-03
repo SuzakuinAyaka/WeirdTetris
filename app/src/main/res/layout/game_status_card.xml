@@ -22,7 +22,7 @@
             android:ellipsize="none"
             android:fontFamily="?attr/elsHeadingFont"
             android:gravity="center"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textAppearance="@style/TextAppearance.Material3.LabelMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 

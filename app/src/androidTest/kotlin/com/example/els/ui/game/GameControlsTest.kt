@@ -28,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.els.R
 import com.example.els.core.AppSettingsManager
+import com.example.els.core.GameControlHeight
 import com.example.els.game.GameConstants
 import com.example.els.ui.mode.ModeSelectionActivity
 import com.example.els.ui.settings.SettingsActivity
@@ -59,70 +60,129 @@ class GameControlsTest {
     }
 
     @Test
-    fun scoreCardMatchesTheHeightOfTheNextPieceCard() {
+    fun portraitStatusCardsUseASidebarOnlyWhenTheBoardFits() {
         launchGame().use { game ->
             game.onActivity { activity ->
-                val scoreCard = activity.requireViewById<View>(R.id.tvGameScore).parent.parent as View
-                val statusCard = activity.findViewById<View>(R.id.gameStatusCard)
-                val nextCard = activity.requireViewById<View>(R.id.nextPieceView).parent.parent as View
-                // 只有手机竖屏把三张顶部卡片并排放置。
-                assumeTrue(scoreCard.parent === nextCard.parent)
-                assertEquals(scoreCard.height, nextCard.height)
-                if (statusCard != null) {
-                    assertEquals(scoreCard.parent, statusCard.parent)
-                    assertEquals(scoreCard.height, statusCard.height)
-                    assertTrue(horizontalPosition(scoreCard) < horizontalPosition(statusCard))
-                    assertTrue(horizontalPosition(statusCard) < horizontalPosition(nextCard))
+                assumeTrue(activity.findViewById<View>(R.id.gameStatusCard) != null)
+                val layout = activity.layoutInflater.inflate(R.layout.activity_game, null) as ViewGroup
+                val host = layout.requireViewById<ViewGroup>(R.id.gameControlsHost)
+                activity.layoutInflater.inflate(R.layout.game_controls, host)
+                layout.requireViewById<View>(R.id.quickSlotsPanel).visibility = View.GONE
+                val score = layout.requireViewById<View>(R.id.gameScoreCard)
+                val status = layout.requireViewById<View>(R.id.gameStatusCard)
+                val next = layout.requireViewById<View>(R.id.gameNextCard)
+                val board = layout.requireViewById<TetrisBoardView>(R.id.boardView)
+                val density = activity.resources.displayMetrics.density
+                fun size(widthDp: Int, heightDp: Int) {
+                    val width = (widthDp * density).toInt()
+                    val height = (heightDp * density).toInt()
+                    layout.measure(
+                        View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+                    )
+                    layout.layout(0, 0, width, height)
                 }
+
+                size(360, 570)
+                assertTrue(board.right < next.left)
+                assertEquals(next.left, score.left)
+                assertEquals(score.left, status.left)
+                assertTrue(next.bottom < score.top)
+                assertTrue(score.bottom < status.top)
+
+                size(360, 870)
+                assertEquals(next.top, score.top)
+                assertEquals(score.top, status.top)
+                assertEquals(next.height, score.height)
+                assertTrue(status.bottom < board.top)
             }
         }
     }
 
     @Test
-    fun oneHandedRaiseBottomOptionAppearsOnlyInOneHandedModeAndLiftsControls() {
+    fun raisedHeightLiftsBothControlModesWithoutShrinkingTheCells() {
         val previousOneHanded = AppSettingsManager.isGameOneHanded(context)
-        val previousRaiseBottom = AppSettingsManager.isGameOneHandedRaiseBottom(context)
+        val previousSingle = AppSettingsManager.getGameControlHeight(context, true)
+        val previousDouble = AppSettingsManager.getGameControlHeight(context, false)
         AppSettingsManager.setGameOneHanded(context, false)
-        AppSettingsManager.setGameOneHandedRaiseBottom(context, false)
+        AppSettingsManager.setGameControlHeight(context, true, GameControlHeight.ORIGINAL)
+        AppSettingsManager.setGameControlHeight(context, false, GameControlHeight.ORIGINAL)
         try {
             launchGame().use { game ->
-                onView(withId(R.id.btnPauseGame)).perform(click())
-                onView(withId(R.id.switchOneHandedRaiseBottom))
-                    .inRoot(isDialog())
-                    .check(matches(org.hamcrest.Matchers.not(isDisplayed())))
-
-                onView(withId(R.id.switchOneHanded)).perform(click())
-                onView(withId(R.id.switchOneHandedRaiseBottom))
-                    .check(matches(isDisplayed()))
-                    .check(matches(isNotChecked()))
-                onView(withText(R.string.resume_game)).perform(click())
-
-                var normalBottomY = 0
-                game.onActivity { activity ->
-                    normalBottomY = verticalPosition(activity.requireViewById<View>(R.id.btnMoveLeft))
+                var portrait = false
+                game.onActivity { portrait = it.findViewById<View>(R.id.gameStatusCard) != null }
+                fun assertRaised() {
+                    var originalY = 0
+                    var originalCell = 0f
+                    game.onActivity { activity ->
+                        originalY = verticalPosition(activity.requireViewById(R.id.btnMoveLeft))
+                        originalCell = activity.requireViewById<TetrisBoardView>(R.id.boardView).getBoardBounds(RectF())
+                    }
+                    onView(withId(R.id.btnPauseGame)).perform(click())
+                    onView(withId(R.id.radioGameHeightOriginal)).check(matches(isChecked()))
+                    onView(withId(R.id.radioGameHeightRaised)).perform(click())
+                    onView(withText(R.string.resume_game)).perform(click())
+                    var raisedY = 0
+                    game.onActivity { activity ->
+                        raisedY = verticalPosition(activity.requireViewById(R.id.btnMoveLeft))
+                        assertTrue(if (portrait) raisedY < originalY else raisedY <= originalY)
+                        val raisedCell = activity.requireViewById<TetrisBoardView>(R.id.boardView).getBoardBounds(RectF())
+                        assertEquals(originalCell, raisedCell, 0.01f)
+                    }
+                    onView(withId(R.id.btnPauseGame)).perform(click())
+                    onView(withId(R.id.radioGameHeightHigh)).perform(click())
+                    onView(withText(R.string.resume_game)).perform(click())
+                    game.onActivity { activity ->
+                        assertTrue(verticalPosition(activity.requireViewById(R.id.btnMoveLeft)) <= raisedY)
+                        val highCell = activity.requireViewById<TetrisBoardView>(R.id.boardView).getBoardBounds(RectF())
+                        assertTrue(highCell in originalCell * 0.92f..originalCell)
+                    }
                 }
 
-                onView(withId(R.id.btnPauseGame)).perform(click())
-                onView(withId(R.id.switchOneHandedRaiseBottom)).perform(click())
-                onView(withText(R.string.resume_game)).perform(click())
-
-                game.onActivity { activity ->
-                    val raisedBottomY = verticalPosition(activity.requireViewById<View>(R.id.btnMoveLeft))
-                    assertTrue(
-                        "开启抬高底部后单手按键应明显上移（normal=$normalBottomY, raised=$raisedBottomY）",
-                        raisedBottomY < normalBottomY
-                    )
-                }
-
+                assertRaised()
                 onView(withId(R.id.btnPauseGame)).perform(click())
                 onView(withId(R.id.switchOneHanded)).perform(click())
-                onView(withId(R.id.switchOneHandedRaiseBottom))
-                    .check(matches(org.hamcrest.Matchers.not(isDisplayed())))
                 onView(withText(R.string.resume_game)).perform(click())
+                assertRaised()
             }
         } finally {
             AppSettingsManager.setGameOneHanded(context, previousOneHanded)
-            AppSettingsManager.setGameOneHandedRaiseBottom(context, previousRaiseBottom)
+            AppSettingsManager.setGameControlHeight(context, true, previousSingle)
+            AppSettingsManager.setGameControlHeight(context, false, previousDouble)
+        }
+    }
+
+    @Test
+    fun heightsDefaultToRaisedAndReadLegacySingleHandChoiceIndependently() {
+        val preferences = context.getSharedPreferences("weird_tetris_prefs", Context.MODE_PRIVATE)
+        val legacy = "game_one_handed_raise_bottom"
+        val single = "game_one_handed_height"
+        val dual = "game_two_handed_height"
+        val keys = listOf(legacy, single, dual)
+        val previous = preferences.all
+        try {
+            preferences.edit { keys.forEach { remove(it) } }
+            assertEquals(GameControlHeight.RAISED, AppSettingsManager.getGameControlHeight(context, true))
+            assertEquals(GameControlHeight.RAISED, AppSettingsManager.getGameControlHeight(context, false))
+            preferences.edit { putBoolean(legacy, false) }
+            assertEquals(GameControlHeight.ORIGINAL, AppSettingsManager.getGameControlHeight(context, true))
+            assertEquals(GameControlHeight.RAISED, AppSettingsManager.getGameControlHeight(context, false))
+            preferences.edit { putBoolean(legacy, true) }
+            assertEquals(GameControlHeight.RAISED, AppSettingsManager.getGameControlHeight(context, true))
+            AppSettingsManager.setGameControlHeight(context, true, GameControlHeight.HIGH)
+            AppSettingsManager.setGameControlHeight(context, false, GameControlHeight.ORIGINAL)
+            assertEquals(GameControlHeight.HIGH, AppSettingsManager.getGameControlHeight(context, true))
+            assertEquals(GameControlHeight.ORIGINAL, AppSettingsManager.getGameControlHeight(context, false))
+        } finally {
+            preferences.edit {
+                for (key in keys) {
+                    when (val value = previous[key]) {
+                        is Boolean -> putBoolean(key, value)
+                        is String -> putString(key, value)
+                        else -> remove(key)
+                    }
+                }
+            }
         }
     }
 
@@ -507,14 +567,13 @@ class GameControlsTest {
             ActivityScenario.launch<GameActivity>(intent).use { game ->
                 game.onActivity { activity ->
                     val coins = activity.requireViewById<TextView>(R.id.tvGameCoins)
-                    val highScore = activity.requireViewById<TextView>(R.id.tvGameHighScore)
                     val firstSlot = activity.requireViewById<TextView>(R.id.btnQuickSlot1)
                     val secondSlot = activity.requireViewById<TextView>(R.id.btnQuickSlot2)
                     val bombName = activity.getString(R.string.item_bomb_next)
 
                     assertEquals(View.VISIBLE, coins.visibility)
                     assertEquals(activity.getString(R.string.coins_value, 864), coins.text.toString())
-                    assertEquals(activity.getString(R.string.high_score_value, 4321), highScore.text.toString())
+                    assertEquals(null, activity.findViewById<View>(R.id.tvGameHighScore))
                     assertEquals(activity.getString(R.string.game_item_quantity, bombName, 3), firstSlot.text.toString())
                     assertEquals(activity.getString(R.string.quick_slot_empty), secondSlot.text.toString())
 
@@ -522,6 +581,12 @@ class GameControlsTest {
 
                     assertEquals(2, preferences.getInt("item_count_bomb_next", 0))
                     assertEquals(activity.getString(R.string.game_item_quantity, bombName, 2), firstSlot.text.toString())
+                }
+                onView(withId(R.id.btnPauseGame)).perform(click())
+                onView(withId(R.id.tvGameHighScore)).check { view, error ->
+                    if (error != null) throw error
+                    val highScore = view as TextView
+                    assertEquals(highScore.context.getString(R.string.high_score_value, 4321), highScore.text.toString())
                 }
             }
         } finally {

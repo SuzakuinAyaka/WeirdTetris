@@ -11,51 +11,77 @@
         android:minHeight="48dp"
         android:text="@string/game_one_handed" />
 
-    <LinearLayout
-        android:id="@+id/layoutOneHandedOptions"
+    <RadioGroup
+        android:id="@+id/gameHandChoice"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="horizontal">
 
-        <RadioGroup
-            android:id="@+id/gameHandChoice"
-            android:layout_width="match_parent"
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radioGameLeftHand"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <com.google.android.material.radiobutton.MaterialRadioButton
-                android:id="@+id/radioGameLeftHand"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="48dp"
-                android:text="@string/game_left_hand" />
-
-            <com.google.android.material.radiobutton.MaterialRadioButton
-                android:id="@+id/radioGameRightHand"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="48dp"
-                android:text="@string/game_right_hand" />
-
-        </RadioGroup>
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchOneHandedRaiseBottom"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:minHeight="48dp"
-            android:text="@string/game_one_handed_raise_bottom" />
+            android:text="@string/game_left_hand" />
 
-        <TextView
-            android:layout_width="match_parent"
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radioGameRightHand"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/game_one_handed_raise_bottom_hint"
-            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="@string/game_right_hand" />
 
-    </LinearLayout>
+    </RadioGroup>
+
+    <TextView
+        android:id="@+id/gameControlHeightLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:labelFor="@+id/gameControlHeightChoice"
+        android:text="@string/game_control_height"
+        android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+
+    <RadioGroup
+        android:id="@+id/gameControlHeightChoice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radioGameHeightOriginal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="@string/game_control_height_original" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radioGameHeightRaised"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="@string/game_control_height_raised" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radioGameHeightHigh"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:text="@string/game_control_height_high" />
+
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/game_control_height_hint"
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/switchSeparateDrop"

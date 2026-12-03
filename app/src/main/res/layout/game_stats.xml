@@ -26,10 +26,6 @@
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvGameHighScore"
-            style="@style/Widget.Els.GameMetric" />
-
-        <TextView
             android:id="@+id/tvGameProgress"
             style="@style/Widget.Els.GameMetric" />
 

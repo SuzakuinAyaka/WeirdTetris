@@ -19,6 +19,14 @@
             android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
             android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/tvGameHighScore"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+            android:visibility="gone" />
+
         <include
             android:id="@+id/gameControlPreferences"
             layout="@layout/game_control_preferences" />
