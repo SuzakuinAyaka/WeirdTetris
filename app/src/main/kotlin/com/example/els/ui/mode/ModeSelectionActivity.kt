@@ -508,14 +508,21 @@ class ModeSelectionActivity : BaseActivity() {
     }
 
     private fun openGame(mode: String?) {
+        val itemModeEnabled = switchItemMode.isChecked()
+        val customSpeedEnabled = switchCustomSpeed.isChecked()
+        val customSpeedLevel = GameConstants.normalizeCustomSpeedLevel(selectedCustomSpeedLevel)
+        AppSettingsManager.saveLastGameLaunchConfig(
+            this,
+            mode,
+            itemModeEnabled,
+            customSpeedEnabled,
+            customSpeedLevel
+        )
         val intent = Intent(this, GameActivity::class.java)
         intent.putExtra(GameConstants.EXTRA_MODE, mode)
-        intent.putExtra(GameConstants.EXTRA_ITEM_MODE_ENABLED, switchItemMode.isChecked())
-        intent.putExtra(GameConstants.EXTRA_CUSTOM_SPEED_ENABLED, switchCustomSpeed.isChecked())
-        intent.putExtra(
-            GameConstants.EXTRA_CUSTOM_SPEED_LEVEL,
-            GameConstants.normalizeCustomSpeedLevel(selectedCustomSpeedLevel)
-        )
+        intent.putExtra(GameConstants.EXTRA_ITEM_MODE_ENABLED, itemModeEnabled)
+        intent.putExtra(GameConstants.EXTRA_CUSTOM_SPEED_ENABLED, customSpeedEnabled)
+        intent.putExtra(GameConstants.EXTRA_CUSTOM_SPEED_LEVEL, customSpeedLevel)
         startActivity(intent)
     }
 

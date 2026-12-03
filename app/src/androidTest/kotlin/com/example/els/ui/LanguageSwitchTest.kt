@@ -53,7 +53,7 @@ class LanguageSwitchTest {
 
                 // 切换后立刻进入下一页再返回，欢迎页不应回退到旧语言。
                 welcome.onActivity { activity ->
-                    activity.requireViewById<View>(R.id.cardStartGame).performClick()
+                    activity.requireViewById<View>(R.id.cardModeSelection).performClick()
                 }
                 onView(withId(R.id.tvModeEndlessName)).check(matches(isDisplayed()))
                 pressBack()

@@ -6,12 +6,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.widget.TextView
 import com.example.els.R
 import com.example.els.core.AppSettingsManager
 import com.example.els.game.GameConstants
 import com.example.els.game.Tetromino
 import com.example.els.game.Tetromino.BagGenerator
 import com.example.els.ui.base.BaseActivity
+import com.example.els.ui.game.GameActivity
 import com.example.els.ui.mode.ModeSelectionActivity
 import com.example.els.ui.settings.SettingsActivity
 import com.example.els.ui.shop.ShopActivity
@@ -26,6 +28,7 @@ class WelcomeActivity : BaseActivity() {
     private val previewBoard = Array(GameConstants.BOARD_ROWS) { IntArray(GameConstants.BOARD_COLS) }
 
     private var previewBoardView: TetrisBoardView? = null
+    private lateinit var tvStartGameSubtitle: TextView
 
     private var previewBag = BagGenerator()
     private var previewPiece: Tetromino? = null
@@ -36,8 +39,12 @@ class WelcomeActivity : BaseActivity() {
         setContentView(R.layout.activity_welcome)
 
         previewBoardView = findViewById(R.id.welcomePreviewBoard)
+        tvStartGameSubtitle = requireViewById(R.id.tvStartGameSubtitle)
 
         requireViewById<View>(R.id.cardStartGame).setOnClickListener {
+            startQuickGame()
+        }
+        requireViewById<View>(R.id.cardModeSelection).setOnClickListener {
             startActivity(Intent(this, ModeSelectionActivity::class.java))
         }
         requireViewById<View>(R.id.cardTutorial).setOnClickListener {
@@ -50,12 +57,67 @@ class WelcomeActivity : BaseActivity() {
         requireViewById<View>(R.id.cardGoShop).setOnClickListener {
             startActivity(Intent(this, ShopActivity::class.java))
         }
+        updateStartGameSubtitle()
     }
 
     override fun onResume() {
         super.onResume()
 
+        updateStartGameSubtitle()
         startPreviewAnimation()
+    }
+
+    private fun startQuickGame() {
+        val intent = Intent(this, GameActivity::class.java).apply {
+            putExtra(GameConstants.EXTRA_MODE, AppSettingsManager.getLastGameMode(this@WelcomeActivity))
+            putExtra(
+                GameConstants.EXTRA_ITEM_MODE_ENABLED,
+                AppSettingsManager.isLastItemModeEnabled(this@WelcomeActivity)
+            )
+            putExtra(
+                GameConstants.EXTRA_CUSTOM_SPEED_ENABLED,
+                AppSettingsManager.isLastCustomSpeedEnabled(this@WelcomeActivity)
+            )
+            putExtra(
+                GameConstants.EXTRA_CUSTOM_SPEED_LEVEL,
+                AppSettingsManager.getLastCustomSpeedLevel(this@WelcomeActivity)
+            )
+        }
+        startActivity(intent)
+    }
+
+    private fun updateStartGameSubtitle() {
+        val modeRes = if (AppSettingsManager.getLastGameMode(this) == GameConstants.MODE_CHALLENGE) {
+            R.string.mode_challenge
+        } else {
+            R.string.mode_endless
+        }
+        val styleRes = if (AppSettingsManager.isLastItemModeEnabled(this)) {
+            R.string.welcome_start_style_items
+        } else {
+            R.string.welcome_start_style_classic
+        }
+        val customSpeedEnabled = AppSettingsManager.isLastCustomSpeedEnabled(this)
+        val customSpeedLevel = AppSettingsManager.getLastCustomSpeedLevel(this)
+        val speedRes = when (customSpeedLevel) {
+            GameConstants.CUSTOM_SPEED_FAST -> R.string.custom_speed_option_fast
+            GameConstants.CUSTOM_SPEED_VERY_FAST -> R.string.custom_speed_option_very_fast
+            else -> R.string.custom_speed_option_default
+        }
+        tvStartGameSubtitle.text = if (customSpeedEnabled && customSpeedLevel != GameConstants.CUSTOM_SPEED_DEFAULT) {
+            getString(
+                R.string.welcome_start_mode_summary_with_speed,
+                getString(modeRes),
+                getString(styleRes),
+                getString(speedRes)
+            )
+        } else {
+            getString(
+                R.string.welcome_start_mode_summary,
+                getString(modeRes),
+                getString(styleRes)
+            )
+        }
     }
 
     override fun onPause() {

@@ -24,6 +24,10 @@ object AppSettingsManager {
     private const val KEY_GAME_LEFT_HAND = "game_left_hand"
     private const val KEY_GAME_SEPARATE_DROP = "game_separate_drop"
     private const val KEY_BOARD_GESTURES = "game_board_gestures"
+    private const val KEY_LAST_GAME_MODE = "last_game_mode"
+    private const val KEY_LAST_ITEM_MODE_ENABLED = "last_item_mode_enabled"
+    private const val KEY_LAST_CUSTOM_SPEED_ENABLED = "last_custom_speed_enabled"
+    private const val KEY_LAST_CUSTOM_SPEED_LEVEL = "last_custom_speed_level"
     private const val KEY_COINS = "coins"
     private const val KEY_HIGH_SCORE = "high_score"
     private const val KEY_QUICK_SLOTS = "quick_slots"
@@ -200,6 +204,48 @@ object AppSettingsManager {
 
     fun setGameDropSeparate(context: Context, separate: Boolean) {
         prefs(context).edit { putBoolean(KEY_GAME_SEPARATE_DROP, separate) }
+    }
+
+    fun getLastGameMode(context: Context): String {
+        val mode = prefs(context).getString(KEY_LAST_GAME_MODE, GameConstants.MODE_ENDLESS)
+        return if (mode == GameConstants.MODE_CHALLENGE) GameConstants.MODE_CHALLENGE else GameConstants.MODE_ENDLESS
+    }
+
+    fun isLastItemModeEnabled(context: Context): Boolean {
+        val preferences = prefs(context)
+        if (!preferences.contains(KEY_LAST_ITEM_MODE_ENABLED)) {
+            return isItemModeEnabled(context)
+        }
+        return preferences.getBoolean(KEY_LAST_ITEM_MODE_ENABLED, false)
+    }
+
+    fun isLastCustomSpeedEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_LAST_CUSTOM_SPEED_ENABLED, false)
+    }
+
+    fun getLastCustomSpeedLevel(context: Context): Int {
+        val level = prefs(context).getInt(KEY_LAST_CUSTOM_SPEED_LEVEL, GameConstants.CUSTOM_SPEED_DEFAULT)
+        return GameConstants.normalizeCustomSpeedLevel(level)
+    }
+
+    fun saveLastGameLaunchConfig(
+        context: Context,
+        mode: String?,
+        itemModeEnabled: Boolean,
+        customSpeedEnabled: Boolean,
+        customSpeedLevel: Int
+    ) {
+        val normalizedMode = if (mode == GameConstants.MODE_CHALLENGE) {
+            GameConstants.MODE_CHALLENGE
+        } else {
+            GameConstants.MODE_ENDLESS
+        }
+        prefs(context).edit {
+            putString(KEY_LAST_GAME_MODE, normalizedMode)
+            putBoolean(KEY_LAST_ITEM_MODE_ENABLED, itemModeEnabled)
+            putBoolean(KEY_LAST_CUSTOM_SPEED_ENABLED, customSpeedEnabled)
+            putInt(KEY_LAST_CUSTOM_SPEED_LEVEL, GameConstants.normalizeCustomSpeedLevel(customSpeedLevel))
+        }
     }
 
     fun getCoins(context: Context): Int {

@@ -6,7 +6,13 @@
     <string name="settings">设置</string>
     <string name="open_shop">商店 / 背包</string>
     <string name="open_inventory">打开背包</string>
-    <string name="welcome_option_start_desc">进入模式选择并开始新的一局。</string>
+    <string name="welcome_option_start_desc">立即开始新的一局。</string>
+    <string name="welcome_option_mode_title">模式</string>
+    <string name="welcome_option_mode_desc">切换玩法</string>
+    <string name="welcome_start_style_classic">经典</string>
+    <string name="welcome_start_style_items">道具</string>
+    <string name="welcome_start_mode_summary">当前：%1$s · %2$s</string>
+    <string name="welcome_start_mode_summary_with_speed">当前：%1$s · %2$s · %3$s</string>
     <string name="welcome_option_shop_desc">购买道具并配置两个快捷栏。</string>
     <string name="welcome_option_inventory_desc">查看道具数量并配置快捷栏。</string>
     <string name="welcome_option_language_desc">切换应用语言。</string>
