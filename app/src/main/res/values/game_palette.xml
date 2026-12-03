@@ -1,0 +1,7 @@
+<resources>
+    <!-- 复古棋盘始终使用独立的深墨色，避免被奶油色系统面板冲淡。 -->
+    <color name="retro_board_background">#1F241D</color>
+    <color name="retro_board_grid">#4B5544</color>
+    <color name="retro_board_frame">#8F3A1F</color>
+    <color name="retro_board_highlight">#A0AD88</color>
+</resources>

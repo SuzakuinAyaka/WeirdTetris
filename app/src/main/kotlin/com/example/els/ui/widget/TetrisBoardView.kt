@@ -10,8 +10,11 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.example.els.R
+import com.example.els.core.AppSettingsManager
 import com.example.els.game.GameConstants
 import com.example.els.game.Tetromino
+import com.google.android.material.R as MaterialR
+import com.google.android.material.color.MaterialColors
 import kotlin.math.max
 import kotlin.math.min
 
@@ -22,10 +25,19 @@ class TetrisBoardView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
     private val board = Array(GameConstants.BOARD_ROWS) { IntArray(GameConstants.BOARD_COLS) }
     private var currentPiece: Tetromino? = null
+    private val retro = AppSettingsManager.isRetro(context)
+    private val blockHighlightColor = if (retro) {
+        ContextCompat.getColor(context, R.color.retro_board_highlight)
+    } else {
+        themedColor(MaterialR.attr.colorOnSurface, R.color.white)
+    }
 
     private val emptyCellPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val boardBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val gridLinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val boardFramePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val blockPaints: Array<Paint>
+    private val blockEdgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bombLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val guideOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tempRect = RectF()
@@ -36,9 +48,30 @@ class TetrisBoardView @JvmOverloads constructor(
     init {
         val density = getResources().getDisplayMetrics().density
 
-        emptyCellPaint.setColor(ContextCompat.getColor(getContext(), R.color.board_cell_empty))
-        gridLinePaint.setColor(ContextCompat.getColor(getContext(), R.color.board_grid_line))
-        gridLinePaint.setStrokeWidth(density)
+        emptyCellPaint.setColor(
+            if (retro) ContextCompat.getColor(getContext(), R.color.retro_board_background)
+            else ContextCompat.getColor(getContext(), R.color.board_cell_empty)
+        )
+        boardBackgroundPaint.style = Paint.Style.FILL
+        boardBackgroundPaint.color = ContextCompat.getColor(
+            getContext(),
+            if (retro) R.color.retro_board_background else R.color.board_cell_empty
+        )
+        gridLinePaint.setColor(
+            if (retro) ContextCompat.getColor(getContext(), R.color.retro_board_grid)
+            else ContextCompat.getColor(getContext(), R.color.board_grid_line)
+        )
+        gridLinePaint.setStrokeWidth(density * if (retro) 1.25f else 1f)
+
+        boardFramePaint.style = Paint.Style.STROKE
+        boardFramePaint.strokeWidth = density * if (retro) 2f else 1f
+        boardFramePaint.color = if (retro) {
+            ContextCompat.getColor(getContext(), R.color.retro_board_frame)
+        } else {
+            themedColor(MaterialR.attr.colorOutlineVariant, R.color.board_grid_line)
+        }
+        blockEdgePaint.style = Paint.Style.STROKE
+        blockEdgePaint.strokeWidth = max(1f, density * if (retro) 1.3f else 0.8f)
 
         val colors = intArrayOf(
             Color.TRANSPARENT,
@@ -109,6 +142,10 @@ class TetrisBoardView @JvmOverloads constructor(
         if (cellSize <= 0f) return
         val startX = drawnBoard.left
         val startY = drawnBoard.top
+
+        // 复古主题把棋盘嵌入仪表窗，现代主题仅保留细边框。
+        canvas.drawRect(drawnBoard, boardBackgroundPaint)
+        canvas.drawRect(drawnBoard, boardFramePaint)
 
         for (row in 0..<GameConstants.BOARD_ROWS) {
             for (col in 0..<GameConstants.BOARD_COLS) {
@@ -217,15 +254,37 @@ class TetrisBoardView @JvmOverloads constructor(
             top + cellSize * 0.92f
         )
         if (colorCode <= 0 || colorCode >= blockPaints.size) {
-            canvas.drawRoundRect(tempRect, cellSize * 0.14f, cellSize * 0.14f, emptyCellPaint)
+            canvas.drawRoundRect(
+                tempRect,
+                cellSize * if (retro) 0.04f else 0.14f,
+                cellSize * if (retro) 0.04f else 0.14f,
+                emptyCellPaint
+            )
             return
         }
-        canvas.drawRoundRect(tempRect, cellSize * 0.14f, cellSize * 0.14f, blockPaints[colorCode])
+        val radius = cellSize * if (retro) 0.05f else 0.14f
+        canvas.drawRoundRect(tempRect, radius, radius, blockPaints[colorCode])
+        blockEdgePaint.color = ColorUtils.blendARGB(
+            blockPaints[colorCode].color,
+            blockHighlightColor,
+            if (retro) 0.24f else 0.1f
+        )
+        val edgeInset = cellSize * if (retro) 0.12f else 0.18f
+        tempRect.inset(edgeInset, edgeInset)
+        canvas.drawRoundRect(tempRect, radius * 0.55f, radius * 0.55f, blockEdgePaint)
         if (colorCode == Tetromino.colorCodeForType(Tetromino.TYPE_BOMB)) {
             bombLabelPaint.setTextSize(cellSize * 0.55f)
             val x = tempRect.centerX()
             val y = tempRect.centerY() + cellSize * 0.18f
             canvas.drawText("B", x, y, bombLabelPaint)
         }
+    }
+
+    private fun themedColor(attr: Int, fallback: Int): Int {
+        return MaterialColors.getColor(
+            this,
+            attr,
+            ContextCompat.getColor(getContext(), fallback)
+        )
     }
 }

@@ -8,17 +8,34 @@ import com.example.els.core.AppSettingsManager
 import com.example.els.core.UiUtils
 
 abstract class BaseActivity : AppCompatActivity() {
+    private var appliedThemeRes = 0
+    private var appliedNightMode = 0
+    private var appliedLanguage: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettingsManager.applyNightMode(this)
         AppSettingsManager.applyLocale(this)
-        setTheme(AppSettingsManager.resolveThemeRes(this))
+        appliedThemeRes = AppSettingsManager.resolveThemeRes(this)
+        appliedNightMode = AppSettingsManager.getThemeMode(this)
+        appliedLanguage = AppSettingsManager.getLanguage(this)
+        setTheme(appliedThemeRes)
         super.onCreate(savedInstanceState)
         UiUtils.enforceOrientation(this)
     }
 
     override fun onResume() {
         super.onResume()
+        if (shouldRecreateForAppearanceChange()) {
+            recreate()
+            return
+        }
         UiUtils.enforceOrientation(this)
+    }
+
+    private fun shouldRecreateForAppearanceChange(): Boolean {
+        return appliedThemeRes != AppSettingsManager.resolveThemeRes(this) ||
+            appliedNightMode != AppSettingsManager.getThemeMode(this) ||
+            appliedLanguage != AppSettingsManager.getLanguage(this)
     }
 
     override fun setContentView(layoutResID: Int) {

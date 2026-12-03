@@ -1,0 +1,15 @@
+<resources>
+    <color name="handheld_primary">#A53817</color>
+    <color name="handheld_on_primary">#FFFFFF</color>
+    <color name="handheld_case">#EEE9DA</color>
+    <color name="handheld_panel">#FAF6EA</color>
+    <color name="handheld_panel_dim">#E6E1CF</color>
+    <color name="handheld_ink">#242920</color>
+    <color name="handheld_muted">#4F5446</color>
+    <color name="handheld_line">#737765</color>
+    <color name="handheld_edge">#C3C3AE</color>
+    <color name="handheld_key">#D5DDC7</color>
+    <color name="handheld_key_ink">#22321C</color>
+    <color name="handheld_accent_panel">#FFDCCB</color>
+    <color name="handheld_accent_ink">#60220D</color>
+</resources>

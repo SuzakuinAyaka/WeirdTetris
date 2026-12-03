@@ -31,10 +31,6 @@ class WelcomeActivity : BaseActivity() {
     private var previewPiece: Tetromino? = null
     private var previewRunning = false
 
-    private var appliedThemeRes = 0
-    private var appliedNightMode = 0
-    private var appliedLanguage: String? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_welcome)
@@ -54,17 +50,10 @@ class WelcomeActivity : BaseActivity() {
         requireViewById<View>(R.id.cardGoShop).setOnClickListener {
             startActivity(Intent(this, ShopActivity::class.java))
         }
-        captureAppliedAppearance()
     }
 
     override fun onResume() {
         super.onResume()
-
-        if (shouldRefreshAppearance()) {
-            captureAppliedAppearance()
-            recreate()
-            return
-        }
 
         startPreviewAnimation()
     }
@@ -72,19 +61,6 @@ class WelcomeActivity : BaseActivity() {
     override fun onPause() {
         super.onPause()
         stopPreviewAnimation()
-    }
-
-    private fun shouldRefreshAppearance(): Boolean {
-        val currentThemeRes = AppSettingsManager.resolveThemeRes(this)
-        val currentNightMode = AppSettingsManager.getThemeMode(this)
-        val currentLanguage = AppSettingsManager.getLanguage(this)
-        return appliedThemeRes != currentThemeRes || appliedNightMode != currentNightMode || (currentLanguage != appliedLanguage)
-    }
-
-    private fun captureAppliedAppearance() {
-        appliedThemeRes = AppSettingsManager.resolveThemeRes(this)
-        appliedNightMode = AppSettingsManager.getThemeMode(this)
-        appliedLanguage = AppSettingsManager.getLanguage(this)
     }
 
     private fun showLanguagePicker() {

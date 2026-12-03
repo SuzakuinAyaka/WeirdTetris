@@ -1,0 +1,57 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="76dp"
+    android:viewportWidth="256"
+    android:viewportHeight="152">
+
+    <!-- 石墨机身与墨色屏幕，几何布局与复古预览保持一致。 -->
+    <path
+        android:fillColor="#171B23"
+        android:pathData="M16,10h224q8,0 8,8v116q0,8 -8,8H16q-8,0 -8,-8V18q0,-8 8,-8z" />
+    <path
+        android:fillColor="#3B424D"
+        android:pathData="M16,4h224q8,0 8,8v116q0,8 -8,8H16q-8,0 -8,-8V12q0,-8 8,-8z" />
+    <path
+        android:fillColor="#515A68"
+        android:pathData="M16,8h224q4,0 4,4v4H12v-4q0,-4 4,-4z" />
+    <path
+        android:fillColor="#626D7D"
+        android:pathData="M18,16h138q6,0 6,6v94q0,6 -6,6H18q-6,0 -6,-6V22q0,-6 6,-6z" />
+    <path
+        android:fillColor="#11151D"
+        android:pathData="M22,22h130v90H22z" />
+
+    <!-- 棋盘网格与底部堆叠。 -->
+    <path
+        android:strokeColor="#28313E"
+        android:strokeWidth="1"
+        android:pathData="M38,22v90M54,22v90M70,22v90M86,22v90M102,22v90M118,22v90M134,22v90M22,38h130M22,54h130M22,70h130M22,86h130M22,102h130" />
+    <path
+        android:fillColor="#667487"
+        android:pathData="M23,87h14v14H23zM39,87h14v14H39zM71,87h14v14H71zM87,87h14v14H87zM119,87h14v14H119zM135,87h14v14H135zM23,103h14v8H23zM39,103h14v8H39zM55,103h14v8H55zM71,103h14v8H71zM87,103h14v8H87zM103,103h14v8H103zM119,103h14v8H119zM135,103h14v8H135z" />
+    <path
+        android:fillColor="#73869C"
+        android:pathData="M23,71h14v14H23zM39,71h14v14H39zM55,71h14v14H55zM103,71h14v14H103zM119,71h14v14H119zM135,71h14v14H135z" />
+    <!-- 同一局面的横向四格 I 块。 -->
+    <path
+        android:fillColor="#66C7D8"
+        android:pathData="M71,39h14v14H71zM87,39h14v14H87zM103,39h14v14H103zM119,39h14v14H119z" />
+    <path
+        android:fillColor="#B3F0F2"
+        android:pathData="M73,41h10v3H73zM89,41h10v3H89zM105,41h10v3H105zM121,41h10v3H121z" />
+
+    <!-- 计分窗与无文字的分数条。 -->
+    <path
+        android:fillColor="#626D7D"
+        android:pathData="M172,18h64q4,0 4,4v32q0,4 -4,4h-64q-4,0 -4,-4V22q0,-4 4,-4z" />
+    <path android:fillColor="#11151D" android:pathData="M176,22h56v28h-56z" />
+    <path android:fillColor="#8C9AAD" android:pathData="M182,28h27v3h-27zM182,35h39v3h-39zM182,42h20v3h-20z" />
+    <path android:fillColor="#B8C6D8" android:pathData="M218,28h8v3h-8zM218,35h8v3h-8zM206,42h20v3h-20z" />
+
+    <!-- 简洁的石墨操作键与方向示意。 -->
+    <path android:fillColor="#626D7D" android:pathData="M172,66h64v48h-64z" />
+    <path android:fillColor="#7E8B9D" android:pathData="M195,70h18v14h-18zM175,88h18v14h-18zM195,88h18v14h-18zM215,88h18v14h-18zM195,106h18v6h-18z" />
+    <path android:fillColor="#E0E8F2" android:pathData="M204,73l-5,6h3v4h4v-4h3zM180,95l6,-5v3h4v4h-4v3zM204,98l-5,-6h3v-3h4v3h3zM230,95l-6,-5v3h-4v4h4v3z" />
+    <path android:fillColor="#66C7D8" android:pathData="M218,70h10v5h-10zM218,106h10v6h-10z" />
+    <path android:fillColor="#B3F0F2" android:pathData="M222,72h2v2h-2z" />
+</vector>

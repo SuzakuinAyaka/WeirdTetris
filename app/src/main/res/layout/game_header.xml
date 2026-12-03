@@ -11,6 +11,11 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:breakStrategy="simple"
+        android:ellipsize="none"
+        android:fontFamily="?attr/elsHeadingFont"
+        android:gravity="center_vertical"
+        android:maxLines="2"
         android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
         android:textColor="?attr/colorOnSurface" />
 
@@ -21,15 +26,17 @@
         android:layout_height="wrap_content"
         android:minHeight="48dp"
         android:paddingHorizontal="8dp"
+        android:maxLines="2"
         android:text="@string/game_shop" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPauseGame"
-        style="@style/Widget.Material3.Button.TonalButton"
+        style="@style/Widget.Els.GameHeaderAction"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:minHeight="48dp"
+        android:maxLines="2"
         android:paddingHorizontal="12dp"
         android:text="@string/game_pause"
         app:icon="@drawable/ic_game_pause_24"

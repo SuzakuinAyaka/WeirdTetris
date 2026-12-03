@@ -8,8 +8,12 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import com.example.els.R
+import com.example.els.core.AppSettingsManager
 import com.example.els.game.Tetromino
+import com.google.android.material.R as MaterialR
+import com.google.android.material.color.MaterialColors
 import kotlin.math.max
 import kotlin.math.min
 
@@ -19,14 +23,35 @@ class NextPieceView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
     private var nextType: Int = Tetromino.TYPE_I
+    private val retro = AppSettingsManager.isRetro(context)
+    private val blockHighlightColor = if (retro) {
+        ContextCompat.getColor(context, R.color.retro_board_highlight)
+    } else {
+        themedColor(MaterialR.attr.colorOnSurface, R.color.white)
+    }
 
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val gridLinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val blockPaints: Array<Paint>
+    private val blockEdgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bombLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tempRect = RectF()
 
     init {
-        backgroundPaint.setColor(ContextCompat.getColor(getContext(), R.color.board_cell_empty))
+        val density = resources.displayMetrics.density
+        backgroundPaint.setColor(
+            if (retro) ContextCompat.getColor(getContext(), R.color.retro_board_background)
+            else ContextCompat.getColor(getContext(), R.color.board_cell_empty)
+        )
+        gridLinePaint.color = if (retro) {
+            ContextCompat.getColor(getContext(), R.color.retro_board_grid)
+        } else {
+            ContextCompat.getColor(getContext(), R.color.board_grid_line)
+        }
+        gridLinePaint.style = Paint.Style.STROKE
+        gridLinePaint.strokeWidth = density * if (retro) 1.2f else 0.8f
+        blockEdgePaint.style = Paint.Style.STROKE
+        blockEdgePaint.strokeWidth = max(1f, density * if (retro) 1.2f else 0.8f)
         val colors = intArrayOf(
             Color.TRANSPARENT,
             ContextCompat.getColor(getContext(), R.color.tetris_i),
@@ -108,11 +133,38 @@ class NextPieceView @JvmOverloads constructor(
                 startX + (col + 1) * cell - cell * 0.08f,
                 startY + (r + 1) * cell - cell * 0.08f
             )
-            canvas.drawRoundRect(tempRect, cell * 0.14f, cell * 0.14f, paint)
+            val radius = cell * if (retro) 0.05f else 0.14f
+            canvas.drawRoundRect(tempRect, radius, radius, paint)
+            blockEdgePaint.color = ColorUtils.blendARGB(
+                paint.color,
+                blockHighlightColor,
+                if (retro) 0.24f else 0.1f
+            )
+            val edgeInset = cell * if (retro) 0.12f else 0.18f
+            tempRect.inset(edgeInset, edgeInset)
+            canvas.drawRoundRect(tempRect, radius * 0.55f, radius * 0.55f, blockEdgePaint)
             if (nextType == Tetromino.TYPE_BOMB) {
                 bombLabelPaint.setTextSize(cell * 0.5f)
                 canvas.drawText("B", tempRect.centerX(), tempRect.centerY() + cell * 0.16f, bombLabelPaint)
             }
         }
+
+        if (retro) {
+            for (row in 0..3) {
+                val y = startY + row * cell
+                canvas.drawLine(startX, y, startX + gridSize, y, gridLinePaint)
+            }
+            for (col in 0..3) {
+                val x = startX + col * cell
+                canvas.drawLine(x, startY, x, startY + gridSize, gridLinePaint)
+            }
+        }
     }
+
+    private fun themedColor(attr: Int, fallback: Int): Int =
+        MaterialColors.getColor(
+            this,
+            attr,
+            ContextCompat.getColor(getContext(), fallback)
+        )
 }

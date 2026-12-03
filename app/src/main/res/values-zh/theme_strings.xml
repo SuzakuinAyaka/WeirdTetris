@@ -1,0 +1,7 @@
+<resources>
+    <string name="theme_style_title">主题风格</string>
+    <string name="theme_style_retro">复古</string>
+    <string name="theme_style_retro_desc">固定经典配色</string>
+    <string name="theme_style_modern">现代</string>
+    <string name="theme_style_modern_desc">支持动态或预设配色</string>
+</resources>

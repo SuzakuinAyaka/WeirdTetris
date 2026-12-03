@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">WeirdTetris</string>
     <string name="welcome_title">WeirdTetris</string>
-    <string name="welcome_subtitle">Material You 风格的移动端俄罗斯方块。</string>
+    <string name="welcome_subtitle">无尽模式 · 挑战模式</string>
     <string name="start_game">开始游戏</string>
     <string name="settings">设置</string>
     <string name="open_shop">商店 / 背包</string>

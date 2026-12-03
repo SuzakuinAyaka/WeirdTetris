@@ -1,0 +1,7 @@
+<resources>
+    <string name="theme_style_title">Theme style</string>
+    <string name="theme_style_retro">Retro</string>
+    <string name="theme_style_retro_desc">Fixed classic colors</string>
+    <string name="theme_style_modern">Modern</string>
+    <string name="theme_style_modern_desc">Dynamic or preset colors</string>
+</resources>

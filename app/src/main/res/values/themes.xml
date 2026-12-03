@@ -2,6 +2,9 @@
     <style name="Base.Theme.Els" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="elsPanelRadius">12dp</item>
+        <item name="elsPanelElevation">0dp</item>
+        <item name="elsHeadingFont">sans-serif-medium</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Els.MaterialAlertDialog</item>
     </style>
 

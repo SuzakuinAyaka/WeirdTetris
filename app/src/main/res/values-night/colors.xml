@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="preset_blue_primary">@color/theme_blue_primary</color>
     <color name="preset_blue_on_primary">@color/theme_blue_on_primary</color>
@@ -15,8 +15,8 @@
     <color name="preset_orange_secondary">@color/theme_orange_secondary</color>
     <color name="preset_orange_tertiary">@color/theme_orange_tertiary</color>
 
-    <color name="board_cell_empty">#1E2635</color>
-    <color name="board_grid_line">#3C4B63</color>
+    <color name="board_cell_empty">#22272A</color>
+    <color name="board_grid_line">#424A4D</color>
 
     <color name="tetris_i">#26C6DA</color>
     <color name="tetris_o">#FFEE58</color>

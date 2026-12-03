@@ -1,0 +1,7 @@
+<resources>
+    <!-- 夜间仍保持深墨棋盘，只略微压低背景亮度。 -->
+    <color name="retro_board_background">#121710</color>
+    <color name="retro_board_grid">#46533F</color>
+    <color name="retro_board_frame">#C06B4A</color>
+    <color name="retro_board_highlight">#83936D</color>
+</resources>

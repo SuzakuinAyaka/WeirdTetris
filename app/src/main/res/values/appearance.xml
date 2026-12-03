@@ -1,0 +1,30 @@
+<resources>
+    <attr name="elsPanelRadius" format="dimension" />
+    <attr name="elsPanelElevation" format="dimension" />
+    <attr name="elsHeadingFont" format="string" />
+
+    <style name="Theme.Els.Retro" parent="Base.Theme.Els">
+        <item name="colorPrimary">@color/handheld_primary</item>
+        <item name="colorOnPrimary">@color/handheld_on_primary</item>
+        <item name="colorPrimaryContainer">@color/handheld_accent_panel</item>
+        <item name="colorOnPrimaryContainer">@color/handheld_accent_ink</item>
+        <item name="colorSecondary">@color/handheld_muted</item>
+        <item name="colorSecondaryContainer">@color/handheld_key</item>
+        <item name="colorOnSecondaryContainer">@color/handheld_key_ink</item>
+        <item name="colorSurface">@color/handheld_panel</item>
+        <item name="colorSurfaceVariant">@color/handheld_panel_dim</item>
+        <item name="colorSurfaceContainer">@color/handheld_panel_dim</item>
+        <item name="colorSurfaceContainerLow">@color/handheld_panel</item>
+        <item name="colorSurfaceContainerHigh">@color/handheld_panel_dim</item>
+        <item name="colorSurfaceContainerHighest">@color/handheld_panel_dim</item>
+        <item name="colorOnSurface">@color/handheld_ink</item>
+        <item name="colorOnSurfaceVariant">@color/handheld_muted</item>
+        <item name="colorOutline">@color/handheld_line</item>
+        <item name="colorOutlineVariant">@color/handheld_edge</item>
+        <item name="android:colorBackground">@color/handheld_case</item>
+        <item name="android:windowBackground">@color/handheld_case</item>
+        <item name="elsPanelRadius">8dp</item>
+        <item name="elsPanelElevation">2dp</item>
+        <item name="elsHeadingFont">monospace</item>
+    </style>
+</resources>

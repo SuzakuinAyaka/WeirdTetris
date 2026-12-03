@@ -27,6 +27,7 @@ import androidx.core.view.size
 import com.example.els.R
 import com.example.els.core.AppSettingsManager
 import com.example.els.ui.base.BaseActivity
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -36,6 +37,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 class SettingsActivity : BaseActivity() {
+    private lateinit var cardThemeRetro: MaterialCardView
+    private lateinit var cardThemeModern: MaterialCardView
     private lateinit var rgThemeMode: RadioGroup
     private lateinit var rgColorPreset: RadioGroup
     private var layoutColorPresetSection: View? = null
@@ -57,6 +60,8 @@ class SettingsActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
+        cardThemeRetro = requireViewById<MaterialCardView>(R.id.cardThemeRetro)
+        cardThemeModern = requireViewById<MaterialCardView>(R.id.cardThemeModern)
         rgThemeMode = requireViewById<RadioGroup>(R.id.rgThemeMode)
         rgColorPreset = requireViewById<RadioGroup>(R.id.rgColorPreset)
         layoutColorPresetSection = findViewById<View?>(R.id.layoutColorPresetSection)
@@ -184,9 +189,13 @@ class SettingsActivity : BaseActivity() {
             rgColorPreset.check(R.id.rbPresetBlue)
         }
 
+        val retro = AppSettingsManager.isRetro(this)
+        bindThemeStyleSelection(retro)
+
         val dynamicEnabled = AppSettingsManager.isDynamicColorEnabled(this)
-        switchDynamicColor.setChecked(dynamicEnabled)
-        setColorPresetEnabled(!dynamicEnabled, false)
+        switchDynamicColor.setChecked(dynamicEnabled && !retro)
+        switchDynamicColor.setEnabled(!retro)
+        setColorPresetEnabled(!retro && !dynamicEnabled, false)
 
         switchItemModeDefault.setChecked(AppSettingsManager.isItemModeEnabled(this))
         switchLineClearHaptics.setChecked(AppSettingsManager.isLineClearHapticsEnabled(this))
@@ -204,6 +213,13 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun setupRealtimeListeners() {
+        cardThemeRetro.setOnClickListener {
+            selectThemeStyle(true)
+        }
+        cardThemeModern.setOnClickListener {
+            selectThemeStyle(false)
+        }
+
         rgThemeMode.setOnCheckedChangeListener(RadioGroup.OnCheckedChangeListener { group: RadioGroup?, checkedId: Int ->
             if (suppressRealtimeCallbacks) {
                 return@OnCheckedChangeListener
@@ -222,13 +238,16 @@ class SettingsActivity : BaseActivity() {
             if (suppressRealtimeCallbacks) {
                 return@OnCheckedChangeListener
             }
+            if (AppSettingsManager.isRetro(this)) {
+                return@OnCheckedChangeListener
+            }
             AppSettingsManager.setDynamicColorEnabled(this, isChecked)
-            setColorPresetEnabled(!isChecked, true)
+            setColorPresetEnabled(!isChecked && !AppSettingsManager.isRetro(this), true)
             recreate()
         })
 
         rgColorPreset.setOnCheckedChangeListener(RadioGroup.OnCheckedChangeListener { group: RadioGroup?, checkedId: Int ->
-            if (suppressRealtimeCallbacks || switchDynamicColor.isChecked()) {
+            if (suppressRealtimeCallbacks || switchDynamicColor.isChecked() || AppSettingsManager.isRetro(this)) {
                 return@OnCheckedChangeListener
             }
             var preset = AppSettingsManager.COLOR_PRESET_BLUE
@@ -276,6 +295,36 @@ class SettingsActivity : BaseActivity() {
                 // 选择清空时无需更新语言。
             }
         })
+    }
+
+    private fun selectThemeStyle(retro: Boolean) {
+        if (AppSettingsManager.isRetro(this) == retro) {
+            return
+        }
+        AppSettingsManager.setRetro(this, retro)
+        // 主题资源在 setTheme 阶段应用，因此切换后立即重建当前页面。
+        recreate()
+    }
+
+    private fun bindThemeStyleSelection(retro: Boolean) {
+        cardThemeRetro.isSelected = retro
+        cardThemeModern.isSelected = !retro
+
+        val selectedColor = MaterialColors.getColor(
+            this,
+            com.google.android.material.R.attr.colorPrimary,
+            -0x1000000
+        )
+        val normalColor = MaterialColors.getColor(
+            this,
+            com.google.android.material.R.attr.colorOutlineVariant,
+            -0x77777778
+        )
+        val density = resources.displayMetrics.density
+        cardThemeRetro.setStrokeColor(if (retro) selectedColor else normalColor)
+        cardThemeModern.setStrokeColor(if (retro) normalColor else selectedColor)
+        cardThemeRetro.setStrokeWidth(((if (retro) 2f else 1f) * density).toInt())
+        cardThemeModern.setStrokeWidth(((if (retro) 1f else 2f) * density).toInt())
     }
 
     private fun setColorPresetEnabled(enabled: Boolean, animate: Boolean) {
