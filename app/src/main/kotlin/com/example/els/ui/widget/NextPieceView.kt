@@ -31,6 +31,7 @@ class NextPieceView @JvmOverloads constructor(
     }
 
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val boardFramePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val gridLinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val blockPaints: Array<Paint>
     private val blockEdgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -43,15 +44,21 @@ class NextPieceView @JvmOverloads constructor(
             if (retro) ContextCompat.getColor(getContext(), R.color.retro_board_background)
             else ContextCompat.getColor(getContext(), R.color.board_cell_empty)
         )
+        boardFramePaint.style = Paint.Style.STROKE
+        boardFramePaint.strokeWidth = max(1f, density * 1.5f)
+        boardFramePaint.color = ContextCompat.getColor(getContext(), R.color.retro_board_frame)
         gridLinePaint.color = if (retro) {
-            ContextCompat.getColor(getContext(), R.color.retro_board_grid)
+            ColorUtils.setAlphaComponent(
+                ContextCompat.getColor(getContext(), R.color.retro_board_grid),
+                110
+            )
         } else {
             ContextCompat.getColor(getContext(), R.color.board_grid_line)
         }
         gridLinePaint.style = Paint.Style.STROKE
-        gridLinePaint.strokeWidth = density * if (retro) 1.2f else 0.8f
+        gridLinePaint.strokeWidth = max(1f, density * 0.75f)
         blockEdgePaint.style = Paint.Style.STROKE
-        blockEdgePaint.strokeWidth = max(1f, density * if (retro) 1.2f else 0.8f)
+        blockEdgePaint.strokeWidth = max(1f, density * 0.8f)
         val colors = intArrayOf(
             Color.TRANSPARENT,
             ContextCompat.getColor(getContext(), R.color.tetris_i),
@@ -93,15 +100,30 @@ class NextPieceView @JvmOverloads constructor(
         val startX = getPaddingLeft() + (width - gridSize) / 2f
         val startY = getPaddingTop() + (height - gridSize) / 2f
 
-        for (row in 0..3) {
-            for (col in 0..3) {
-                tempRect.set(
-                    startX + col * cell + cell * 0.08f,
-                    startY + row * cell + cell * 0.08f,
-                    startX + (col + 1) * cell - cell * 0.08f,
-                    startY + (row + 1) * cell - cell * 0.08f
-                )
-                canvas.drawRoundRect(tempRect, cell * 0.12f, cell * 0.12f, backgroundPaint)
+        if (retro) {
+            // 复古预览使用整块深墨底板 + 淡网格线，避免碎格子干扰小尺寸方块辨识。
+            tempRect.set(startX, startY, startX + gridSize, startY + gridSize)
+            canvas.drawRect(tempRect, backgroundPaint)
+            for (i in 1..3) {
+                val y = startY + i * cell
+                canvas.drawLine(startX, y, startX + gridSize, y, gridLinePaint)
+                val x = startX + i * cell
+                canvas.drawLine(x, startY, x, startY + gridSize, gridLinePaint)
+            }
+            val halfFrame = boardFramePaint.strokeWidth / 2f
+            tempRect.inset(halfFrame, halfFrame)
+            canvas.drawRect(tempRect, boardFramePaint)
+        } else {
+            for (row in 0..3) {
+                for (col in 0..3) {
+                    tempRect.set(
+                        startX + col * cell + cell * 0.08f,
+                        startY + row * cell + cell * 0.08f,
+                        startX + (col + 1) * cell - cell * 0.08f,
+                        startY + (row + 1) * cell - cell * 0.08f
+                    )
+                    canvas.drawRoundRect(tempRect, cell * 0.12f, cell * 0.12f, backgroundPaint)
+                }
             }
         }
 
@@ -146,17 +168,6 @@ class NextPieceView @JvmOverloads constructor(
             if (nextType == Tetromino.TYPE_BOMB) {
                 bombLabelPaint.setTextSize(cell * 0.5f)
                 canvas.drawText("B", tempRect.centerX(), tempRect.centerY() + cell * 0.16f, bombLabelPaint)
-            }
-        }
-
-        if (retro) {
-            for (row in 0..3) {
-                val y = startY + row * cell
-                canvas.drawLine(startX, y, startX + gridSize, y, gridLinePaint)
-            }
-            for (col in 0..3) {
-                val x = startX + col * cell
-                canvas.drawLine(x, startY, x, startY + gridSize, gridLinePaint)
             }
         }
     }
