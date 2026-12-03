@@ -86,6 +86,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvModeEndlessDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
@@ -132,6 +133,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvModeChallengeDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
@@ -141,17 +143,28 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.divider.MaterialDivider
+                android:id="@+id/dividerModeOptions"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                app:dividerColor="?attr/colorOutlineVariant"
+                app:dividerThickness="1dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/cardModeChallenge" />
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardItemMode"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="18dp"
                 app:cardBackgroundColor="?attr/colorSurface"
                 app:cardCornerRadius="?attr/elsPanelRadius"
                 app:cardElevation="?attr/elsPanelElevation"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardModeChallenge"
+                app:layout_constraintTop_toBottomOf="@id/dividerModeOptions"
                 app:strokeColor="?attr/colorOutline"
                 app:strokeWidth="1dp">
 
@@ -311,6 +324,7 @@
         android:minHeight="54dp"
         android:text="@string/start_game"
         android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+        android:textColor="@android:color/white"
         android:textStyle="bold"
         app:cornerRadius="?attr/elsPanelRadius" />
 

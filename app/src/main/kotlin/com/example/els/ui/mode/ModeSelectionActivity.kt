@@ -1,6 +1,7 @@
 package com.example.els.ui.mode
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.View.OnFocusChangeListener
@@ -30,7 +31,9 @@ class ModeSelectionActivity : BaseActivity() {
     private lateinit var switchCustomSpeed: MaterialSwitch
     private lateinit var tvItemModeHint: TextView
     private lateinit var tvModeEndlessName: TextView
+    private lateinit var tvModeEndlessDesc: TextView
     private lateinit var tvModeChallengeName: TextView
+    private lateinit var tvModeChallengeDesc: TextView
     private lateinit var tvGameControlsSummary: TextView
     private var cardShopEntry: View? = null
     private var layoutCustomSpeedInput: TextInputLayout? = null
@@ -46,7 +49,9 @@ class ModeSelectionActivity : BaseActivity() {
         switchCustomSpeed = requireViewById<MaterialSwitch>(R.id.switchCustomSpeed)
         tvItemModeHint = requireViewById<TextView>(R.id.tvItemModeHint)
         tvModeEndlessName = requireViewById<TextView>(R.id.tvModeEndlessName)
+        tvModeEndlessDesc = requireViewById<TextView>(R.id.tvModeEndlessDesc)
         tvModeChallengeName = requireViewById<TextView>(R.id.tvModeChallengeName)
+        tvModeChallengeDesc = requireViewById<TextView>(R.id.tvModeChallengeDesc)
         tvGameControlsSummary = requireViewById<TextView>(R.id.tvGameControlsSummary)
         cardShopEntry = findViewById<View?>(R.id.cardShopEntry)
         layoutCustomSpeedInput = findViewById<TextInputLayout?>(R.id.layoutCustomSpeedInput)
@@ -145,21 +150,76 @@ class ModeSelectionActivity : BaseActivity() {
         cardEndless.isSelected = endlessSelected
         cardChallenge.isSelected = !endlessSelected
 
-        val selectedColor = MaterialColors.getColor(
+        val primaryColor = MaterialColors.getColor(
             this,
             com.google.android.material.R.attr.colorPrimary,
             -0x1000000
         )
-        val normalColor = MaterialColors.getColor(
+        val surfaceColor = MaterialColors.getColor(
+            this,
+            com.google.android.material.R.attr.colorSurface,
+            Color.WHITE
+        )
+        val outlineColor = MaterialColors.getColor(
             this,
             com.google.android.material.R.attr.colorOutline,
             -0x77777778
         )
-        val density = resources.displayMetrics.density
-        cardEndless.strokeColor = if (endlessSelected) selectedColor else normalColor
-        cardChallenge.strokeColor = if (endlessSelected) normalColor else selectedColor
-        cardEndless.strokeWidth = ((if (endlessSelected) 2f else 1f) * density).toInt()
-        cardChallenge.strokeWidth = ((if (endlessSelected) 1f else 2f) * density).toInt()
+        val onSurfaceColor = MaterialColors.getColor(
+            this,
+            com.google.android.material.R.attr.colorOnSurface,
+            Color.BLACK
+        )
+        val onSurfaceVariantColor = MaterialColors.getColor(
+            this,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            Color.DKGRAY
+        )
+        val strokePx = (resources.displayMetrics.density).toInt().coerceAtLeast(1)
+
+        applyModeCardStyle(
+            cardEndless,
+            tvModeEndlessName,
+            tvModeEndlessDesc,
+            endlessSelected,
+            primaryColor,
+            surfaceColor,
+            outlineColor,
+            onSurfaceColor,
+            onSurfaceVariantColor,
+            strokePx
+        )
+        applyModeCardStyle(
+            cardChallenge,
+            tvModeChallengeName,
+            tvModeChallengeDesc,
+            !endlessSelected,
+            primaryColor,
+            surfaceColor,
+            outlineColor,
+            onSurfaceColor,
+            onSurfaceVariantColor,
+            strokePx
+        )
+    }
+
+    private fun applyModeCardStyle(
+        card: MaterialCardView,
+        titleView: TextView,
+        descView: TextView,
+        selected: Boolean,
+        primaryColor: Int,
+        surfaceColor: Int,
+        outlineColor: Int,
+        onSurfaceColor: Int,
+        onSurfaceVariantColor: Int,
+        strokePx: Int
+    ) {
+        card.setCardBackgroundColor(if (selected) primaryColor else surfaceColor)
+        card.strokeColor = if (selected) primaryColor else outlineColor
+        card.strokeWidth = strokePx
+        titleView.setTextColor(if (selected) Color.WHITE else onSurfaceColor)
+        descView.setTextColor(if (selected) Color.WHITE else onSurfaceVariantColor)
     }
 
     private fun persistCurrentSelection() {
