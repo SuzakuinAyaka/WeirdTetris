@@ -1,6 +1,18 @@
-# WeirdTetris (Android)
+<p align="center">
+  <img src="app/src/main/res/mipmap-mdpi/icon.webp" width="128" height="128" alt="WeirdTetris 图标，手绘小猫抬头看着紫色 T 形方块">
+</p>
 
-Android 俄罗斯方块游戏，支持无尽、挑战和局内道具。在「设置 → 外观」点选棋盘预览，即可在复古掌机与极简现代之间切换。新安装默认复古掌机，从旧版升级默认极简现代并沿用原配色。
+<h1 align="center">WeirdTetris</h1>
+
+<p align="center">一款支持无尽、挑战和局内道具的 Android 俄罗斯方块游戏。</p>
+
+<p align="center">
+  <a href="https://github.com/SuzakuinAyaka/WeirdTetris/releases">下载 APK</a> ·
+  <a href="#手机上怎么玩">手机操作</a> ·
+  <a href="CHANGELOG.md">更新日志</a>
+</p>
+
+在「设置 → 外观」点选棋盘预览，即可在复古掌机与极简现代之间切换。新安装默认复古掌机，从旧版升级默认极简现代并沿用原配色。
 
 ## 手机上怎么玩
 
