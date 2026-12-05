@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.example.els.ui.game.LandscapeGameLayout
+    <io.github.suzakuinayaka.weirdtetris.ui.game.LandscapeGameLayout
         android:id="@+id/gameRoot"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -46,7 +46,7 @@
 
             </ScrollView>
 
-            <com.example.els.ui.widget.TetrisBoardView
+            <io.github.suzakuinayaka.weirdtetris.ui.widget.TetrisBoardView
                 android:id="@+id/boardView"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -87,7 +87,7 @@
             android:layout_height="wrap_content"
             android:layoutDirection="ltr" />
 
-    </com.example.els.ui.game.LandscapeGameLayout>
+    </io.github.suzakuinayaka.weirdtetris.ui.game.LandscapeGameLayout>
 
     <ScrollView
         android:layout_width="288dp"

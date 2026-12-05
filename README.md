@@ -14,6 +14,8 @@
 
 在「设置 → 外观」点选棋盘预览，即可在复古掌机与极简现代之间切换。新安装默认复古掌机，从旧版升级默认极简现代并沿用原配色。
 
+> 自 v1.6.0 起，WeirdTetris 使用新的 Android 包名，可以和旧版同时安装。最高分、金币、道具和设置留在旧版中，不会自动迁移。
+
 ## 手机上怎么玩
 
 | 双手操作 | 单手操作（右手） | 暂停菜单 |
@@ -80,10 +82,10 @@
 
 ## 目录结构
 
-- `app/src/main/kotlin/com/example/els/core/`：全局设置、主题/语言、UI 通用工具
-- `app/src/main/kotlin/com/example/els/game/`：常量、方块模型、随机袋
-- `app/src/main/kotlin/com/example/els/ui/`：各页面 Activity
-- `app/src/main/kotlin/com/example/els/ui/widget/`：棋盘/预览自定义 View
+- `app/src/main/kotlin/io/github/suzakuinayaka/weirdtetris/core/`：全局设置、主题/语言、UI 通用工具
+- `app/src/main/kotlin/io/github/suzakuinayaka/weirdtetris/game/`：常量、方块模型、随机袋
+- `app/src/main/kotlin/io/github/suzakuinayaka/weirdtetris/ui/`：各页面 Activity
+- `app/src/main/kotlin/io/github/suzakuinayaka/weirdtetris/ui/widget/`：棋盘/预览自定义 View
 - `app/src/test/kotlin/`、`app/src/androidTest/kotlin/`：单元测试与设备测试
 - `app/src/main/res/layout/`：默认和矮屏布局
 - `app/src/main/res/layout-h640dp/`：较高的竖屏对局布局

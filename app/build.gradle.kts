@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.els"
+    namespace = "io.github.suzakuinayaka.weirdtetris"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -11,11 +11,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.els"
+        applicationId = "io.github.suzakuinayaka.weirdtetris"
         minSdk = 30
         targetSdk = 36
-        versionCode = 10501
-        versionName = "1.5.1"
+        versionCode = 10600
+        versionName = "1.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.example.els.ui.widget.GameControlPreferencesView xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.suzakuinayaka.weirdtetris.ui.widget.GameControlPreferencesView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -113,4 +113,4 @@
         android:textAppearance="@style/TextAppearance.Material3.BodySmall"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
-</com.example.els.ui.widget.GameControlPreferencesView>
+</io.github.suzakuinayaka.weirdtetris.ui.widget.GameControlPreferencesView>
