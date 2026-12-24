@@ -6,7 +6,9 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.WindowInsets
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CompoundButton
@@ -489,15 +491,67 @@ class GameControlsTest {
                 }
                 val original = saveState(activity).getInt("state_current_col")
                 for (direction in listOf(1, -1)) {
-                    val x = if (direction == 1) 36 * dp else surface.width - 36 * dp
-                    if (surface.width > surface.height) {
-                        assertTrue(!bounds.contains(x, y))
-                        assertTrue(y < dropTop)
-                    }
+                    val gap = if (direction == 1) bounds.left else surface.width - bounds.right
+                    val inset = minOf(36 * dp, gap / 2)
+                    val x = if (direction == 1) inset else surface.width - inset
+                    assertTrue(!bounds.contains(x, y))
+                    assertTrue(y < dropTop)
                     val start = SystemClock.uptimeMillis()
                     touch(surface, start, MotionEvent.ACTION_DOWN, x, y)
                     touch(surface, start, MotionEvent.ACTION_UP, x + direction * 26 * dp, y)
                     assertEquals("起点 ($x, $y)，落底键顶部 $dropTop", if (direction == 1) original + 1 else original,
+                        saveState(activity).getInt("state_current_col"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun portraitThumbSwipesReachTheGameThroughSystemInput() {
+        AppSettingsManager.setBoardGesturesEnabled(context, true)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        launchGame().use { game ->
+            val grid = RectF()
+            val area = Rect()
+            var original = 0
+            var dp = 0f
+            var edges = ""
+            game.onActivity { activity ->
+                val board = activity.requireViewById<TetrisBoardView>(R.id.boardView)
+                val surface = activity.requireViewById<View>(R.id.gestureArea)
+                surface.getGlobalVisibleRect(area)
+                assumeTrue(area.height() > area.width())
+                board.getBoardBounds(grid)
+                grid.offset(horizontalPosition(board).toFloat(), verticalPosition(board).toFloat())
+                dp = activity.resources.displayMetrics.density
+                original = saveState(activity).getInt("state_current_col")
+                edges = surface.rootWindowInsets.getInsets(WindowInsets.Type.systemGestures()).toString()
+            }
+            for (direction in listOf(1, -1)) {
+                val x = if (direction == 1) area.left + 8 * dp else area.right - 8 * dp
+                val y = grid.centerY()
+                assertTrue(!grid.contains(x, y))
+                val start = SystemClock.uptimeMillis()
+                for (step in 0..6) {
+                    val action = when (step) {
+                        0 -> MotionEvent.ACTION_DOWN
+                        6 -> MotionEvent.ACTION_UP
+                        else -> MotionEvent.ACTION_MOVE
+                    }
+                    val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action,
+                        x + direction * step * 5 * dp, y, 0)
+                    event.source = InputDevice.SOURCE_TOUCHSCREEN
+                    try {
+                        instrumentation.sendPointerSync(event)
+                    } finally {
+                        event.recycle()
+                    }
+                    SystemClock.sleep(12)
+                }
+                instrumentation.waitForIdleSync()
+                game.onActivity { activity ->
+                    assertEquals("x=$x, y=$y, grid=$grid, systemGestures=$edges",
+                        if (direction == 1) original + 1 else original,
                         saveState(activity).getInt("state_current_col"))
                 }
             }
