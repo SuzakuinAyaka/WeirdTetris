@@ -64,8 +64,17 @@ object AppSettingsManager {
     }
 
     /** 在应用启动最早阶段固定一次迁移结果，避免后续新偏好改变安装类型判断。 */
-    fun initializeThemeStyle(context: Context) {
-        ensureThemeStyle(context)
+    fun initializeDefaults(context: Context) {
+        // 主题和操作方式都依赖首次写入之前的安装状态，不能相互影响。
+        val preferences = prefs(context)
+        val needsStyle = !preferences.contains(KEY_THEME_STYLE)
+        val needsMode = !preferences.contains(KEY_BOARD_GESTURES)
+        if (!needsStyle && !needsMode) return
+        val legacy = isLegacyInstallation(context, preferences)
+        preferences.edit {
+            if (needsStyle) putString(KEY_THEME_STYLE, if (legacy) THEME_STYLE_MODERN else THEME_STYLE_RETRO)
+            if (needsMode) putBoolean(KEY_BOARD_GESTURES, !legacy)
+        }
     }
 
     /**
@@ -217,6 +226,29 @@ object AppSettingsManager {
 
     fun setBoardGesturesEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit { putBoolean(KEY_BOARD_GESTURES, enabled) }
+    }
+
+    enum class Sensitivity(val step: Float) { LOW(32f), STANDARD(24f), HIGH(16f) }
+
+    fun sensitivity(context: Context): Sensitivity {
+        val stored = prefs(context).getString("gesture_sensitivity", null)
+        return Sensitivity.entries.firstOrNull { it.name == stored } ?: Sensitivity.STANDARD
+    }
+
+    fun setSensitivity(context: Context, value: Sensitivity) {
+        prefs(context).edit { putString("gesture_sensitivity", value.name) }
+    }
+
+    enum class GestureOption(val key: String) {
+        FLICK("gesture_flick"), DROP_BUTTON("gesture_drop_button"), HAPTICS("gesture_haptics"),
+        SHOW_HINT("gesture_show_hint")
+    }
+
+    fun gestureOption(context: Context, option: GestureOption) =
+        prefs(context).getBoolean(option.key, true)
+
+    fun setGestureOption(context: Context, option: GestureOption, enabled: Boolean) {
+        prefs(context).edit { putBoolean(option.key, enabled) }
     }
 
     fun setGameDropSeparate(context: Context, separate: Boolean) {

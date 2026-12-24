@@ -1,29 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<io.github.suzakuinayaka.weirdtetris.ui.game.PortraitGameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/gameRoot"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/gameSurface"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="8dp">
+    android:background="?attr/colorSurface">
 
-    <include android:id="@+id/gameNextCard" layout="@layout/game_next" />
-
-    <include android:id="@+id/gameScoreCard" layout="@layout/game_stats" />
-
-    <include layout="@layout/game_status_card" />
-
-    <io.github.suzakuinayaka.weirdtetris.ui.widget.TetrisBoardView
-        android:id="@+id/boardView"
+    <View
+        android:id="@+id/gestureArea"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="match_parent" />
 
-    <include layout="@layout/game_quick_slots" />
-
-    <FrameLayout
-        android:id="@+id/gameControlsHost"
+    <io.github.suzakuinayaka.weirdtetris.ui.game.PortraitGameLayout
+        android:id="@+id/gameRoot"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layoutDirection="ltr" />
+        android:layout_height="match_parent"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
 
-</io.github.suzakuinayaka.weirdtetris.ui.game.PortraitGameLayout>
+        <include android:id="@+id/gameNextCard" layout="@layout/game_next" />
+
+        <include android:id="@+id/gameScoreCard" layout="@layout/game_stats" />
+
+        <include layout="@layout/game_status_card" />
+
+        <io.github.suzakuinayaka.weirdtetris.ui.widget.TetrisBoardView
+            android:id="@+id/boardView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include layout="@layout/game_quick_slots" />
+
+        <FrameLayout
+            android:id="@+id/gameControlsHost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layoutDirection="ltr" />
+
+    </io.github.suzakuinayaka.weirdtetris.ui.game.PortraitGameLayout>
+
+    <include layout="@layout/gesture_hints" />
+
+</FrameLayout>

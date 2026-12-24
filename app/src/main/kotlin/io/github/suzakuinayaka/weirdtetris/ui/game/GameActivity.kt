@@ -13,6 +13,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
@@ -34,6 +35,7 @@ import androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener
 import androidx.lifecycle.Lifecycle
 import io.github.suzakuinayaka.weirdtetris.R
 import io.github.suzakuinayaka.weirdtetris.core.AppSettingsManager
+import io.github.suzakuinayaka.weirdtetris.core.AppSettingsManager.GestureOption
 import io.github.suzakuinayaka.weirdtetris.game.GameConstants
 import io.github.suzakuinayaka.weirdtetris.game.Tetromino
 import io.github.suzakuinayaka.weirdtetris.game.Tetromino.BagGenerator
@@ -54,6 +56,8 @@ class GameActivity : BaseActivity() {
     private val board = Array<IntArray>(GameConstants.BOARD_ROWS) { IntArray(GameConstants.BOARD_COLS) }
 
     private lateinit var boardView: TetrisBoardView
+    private var gestureHaptics = false
+    private var floatingDrop: View? = null
     private lateinit var boardGestures: BoardGestureControls
     private lateinit var nextPieceView: NextPieceView
     private lateinit var tvCoins: TextView
@@ -169,6 +173,22 @@ class GameActivity : BaseActivity() {
         } else {
             startNewGame()
         }
+        showGestureHints()
+    }
+
+    private fun showGestureHints() {
+        if (paused || gameOver || !AppSettingsManager.areBoardGesturesEnabled(this) ||
+            !AppSettingsManager.gestureOption(this, GestureOption.SHOW_HINT)
+        ) return
+        val hints = requireViewById<View>(R.id.gestureHints)
+        hints.isGone = false
+        AppSettingsManager.setGestureOption(this, GestureOption.SHOW_HINT, false)
+        hints.postDelayed({ hideGestureHints() }, 3500)
+    }
+
+    private fun hideGestureHints() {
+        val hints = requireViewById<View>(R.id.gestureHints)
+        if (!hints.isGone) hints.animate().alpha(0f).setDuration(180).withEndAction { hints.isGone = true }
     }
 
     override fun onPause() {
@@ -310,7 +330,10 @@ class GameActivity : BaseActivity() {
         gameRoot = requireViewById<View>(R.id.gameRoot)
         boardView = requireViewById<TetrisBoardView>(R.id.boardView)
         boardView.setLandingGuideEnabled(true)
-        boardGestures = BoardGestureControls(boardView, { !paused && !gameOver }, ::dragHorizontally) { enabled ->
+        boardGestures = BoardGestureControls(
+            requireViewById(R.id.gestureArea), ::hideGestureHints, { !paused && !gameOver },
+            ::dragHorizontally, ::gestureHardDrop
+        ) { enabled ->
             if (enabled) {
                 lastSoftDropTapMs = 0L
                 moveDownOnce()
@@ -342,6 +365,50 @@ class GameActivity : BaseActivity() {
 
     private fun bindGameControls() {
         val host = requireViewById<FrameLayout>(R.id.gameControlsHost)
+        boardGestures.cancel()
+        host.removeAllViews()
+        val surface = requireViewById<FrameLayout>(R.id.gameSurface)
+        floatingDrop?.let { surface.removeView(it) }
+        floatingDrop = null
+        val gestures = AppSettingsManager.areBoardGesturesEnabled(this)
+        val area = requireViewById<View>(R.id.gestureArea)
+        area.isGone = !gestures
+        area.setOnTouchListener(if (gestures) boardGestures else null)
+        area.setOnClickListener {
+            if (!paused && !gameOver) rotatePiece()
+        }
+        area.contentDescription = getString(R.string.rotate)
+        gestureHaptics = gestures && AppSettingsManager.gestureOption(this, GestureOption.HAPTICS)
+        val landscape = gameRoot is LandscapeGameLayout
+        host.isGone = gestures && landscape
+        (gameRoot as? PortraitGameLayout)?.gestureMode = gestures
+        val left = AppSettingsManager.isGameLeftHanded(this)
+        val showDrop = gestures && AppSettingsManager.gestureOption(this, GestureOption.DROP_BUTTON)
+        if (landscape) {
+            for (id in intArrayOf(R.id.leftPanel, R.id.rightPanel)) {
+                val panel = requireViewById<View>(id)
+                val params = panel.layoutParams as android.widget.LinearLayout.LayoutParams
+                params.bottomMargin = if (showDrop && (id == R.id.leftPanel) == left)
+                    (64 * resources.displayMetrics.density).toInt() else 0
+                panel.layoutParams = params
+            }
+        }
+        if (gestures) {
+            boardGestures.configure(
+                AppSettingsManager.sensitivity(this).step,
+                AppSettingsManager.gestureOption(this, GestureOption.FLICK)
+            )
+            if (showDrop) {
+                val parent = if (landscape) surface else host
+                val button = layoutInflater.inflate(R.layout.gesture_drop, parent, false)
+                val params = button.layoutParams as FrameLayout.LayoutParams
+                params.gravity = Gravity.BOTTOM or if (left) Gravity.START else Gravity.END
+                button.setOnClickListener { gestureHardDrop() }
+                parent.addView(button)
+                if (landscape) floatingDrop = button
+            }
+            return
+        }
         val oneHanded = AppSettingsManager.isGameOneHanded(this)
         val controls = layoutInflater.inflate(
             if (oneHanded) R.layout.game_controls_one_handed else R.layout.game_controls, host, false
@@ -357,7 +424,6 @@ class GameActivity : BaseActivity() {
             is PortraitGameLayout -> root.controlHeight = height
             is LandscapeGameLayout -> root.controlHeight = height
         }
-        host.removeAllViews()
         host.addView(controls)
 
         bindHorizontalControl(R.id.btnMoveLeft, -1)
@@ -369,12 +435,6 @@ class GameActivity : BaseActivity() {
             }
         }
         requireViewById<View>(R.id.btnRotate).setOnClickListener(rotate)
-        val gesturesEnabled = AppSettingsManager.areBoardGesturesEnabled(this)
-        boardGestures.cancel()
-        boardView.setOnTouchListener(if (gesturesEnabled) boardGestures else null)
-        boardView.setOnClickListener(if (gesturesEnabled) rotate else null)
-        boardView.isClickable = gesturesEnabled
-        boardView.contentDescription = if (gesturesEnabled) getString(R.string.rotate) else null
         val down = requireViewById<View>(R.id.btnSoftDrop)
         val drop = requireViewById<View>(R.id.btnHardDrop)
         val separateDrop = AppSettingsManager.isGameDropSeparate(this)
@@ -484,11 +544,18 @@ class GameActivity : BaseActivity() {
         }
     }
 
+    private fun gestureHardDrop() {
+        if (paused || gameOver || currentPiece == null) return
+        if (gestureHaptics) boardView.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        hardDropCurrentPiece()
+    }
+
     private fun dragHorizontally(columns: Int) {
         lastSoftDropTapMs = 0L
         val direction = if (columns < 0) -1 else 1
         for (step in 0 until kotlin.math.abs(columns)) {
             if (!movePiece(0, direction)) break
+            if (gestureHaptics) boardView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
         renderGame()
     }
@@ -698,14 +765,23 @@ class GameActivity : BaseActivity() {
         }
     }
 
+    private fun cancelPieceInput() {
+        boardGestures.cancel()
+        findViewById<View>(R.id.btnHardDrop)?.apply {
+            cancelPendingInputEvents()
+            isPressed = false
+        }
+        lastSoftDropTapMs = 0L
+    }
+
     private fun pauseGame() {
+        hideGestureHints()
         if (!paused) {
             pausedAtMs = SystemClock.elapsedRealtime()
         }
         paused = true
         buttonSoftDrop = false
-        boardGestures.cancel()
-        lastSoftDropTapMs = 0L
+        cancelPieceInput()
         stopHorizontalMoveRepeat()
         gameHandler.removeCallbacks(tickRunnable)
     }
@@ -733,13 +809,13 @@ class GameActivity : BaseActivity() {
             }
         }
         paused = false
+        showGestureHints()
         updateInfoViews()
         scheduleNextTick()
     }
 
     private fun spawnNextPiece(): Boolean {
-        boardGestures.cancel()
-        lastSoftDropTapMs = 0L
+        cancelPieceInput()
         pieceSpawnUptimeMs = SystemClock.uptimeMillis()
         val piece = Tetromino(nextPieceType)
         if (nextPieceType == Tetromino.TYPE_BOMB) {
@@ -790,6 +866,7 @@ class GameActivity : BaseActivity() {
             candidate.col += kick
             if (canPlace(candidate)) {
                 currentPiece = candidate
+                if (gestureHaptics) boardView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 renderGame()
                 return
             }

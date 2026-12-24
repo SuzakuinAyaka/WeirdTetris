@@ -4,90 +4,106 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <io.github.suzakuinayaka.weirdtetris.ui.game.LandscapeGameLayout
-        android:id="@+id/gameRoot"
+    <FrameLayout
+        android:id="@+id/gameSurface"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="?attr/colorSurface"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="8dp">
+        android:background="?attr/colorSurface">
 
-        <include layout="@layout/game_header" />
-
-        <LinearLayout
+        <View
+            android:id="@+id/gestureArea"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginVertical="8dp"
-            android:layout_weight="1"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:layout_height="match_parent" />
 
-            <ScrollView
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1">
+        <io.github.suzakuinayaka.weirdtetris.ui.game.LandscapeGameLayout
+            android:id="@+id/gameRoot"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="8dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+            <include layout="@layout/game_header" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginVertical="8dp"
+                android:layout_weight="1"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <io.github.suzakuinayaka.weirdtetris.ui.game.GameSidePanel
+                    android:id="@+id/leftPanel"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:layout_weight="1">
 
-                    <include android:id="@+id/gameScoreCard" layout="@layout/game_stats" />
-
-                    <include
-                        android:id="@+id/gameNextCard"
-                        layout="@layout/game_next"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp" />
+                        android:orientation="vertical">
 
-                </LinearLayout>
+                        <include android:id="@+id/gameScoreCard" layout="@layout/game_stats" />
 
-            </ScrollView>
+                        <include
+                            android:id="@+id/gameNextCard"
+                            layout="@layout/game_next"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp" />
 
-            <io.github.suzakuinayaka.weirdtetris.ui.widget.TetrisBoardView
-                android:id="@+id/boardView"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginHorizontal="12dp"
-                android:layout_weight="2" />
+                    </LinearLayout>
 
-            <ScrollView
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1">
+                </io.github.suzakuinayaka.weirdtetris.ui.game.GameSidePanel>
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <io.github.suzakuinayaka.weirdtetris.ui.widget.TetrisBoardView
+                    android:id="@+id/boardView"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_weight="2" />
+
+                <io.github.suzakuinayaka.weirdtetris.ui.game.GameSidePanel
+                    android:id="@+id/rightPanel"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:layout_weight="1">
 
-                    <include layout="@layout/game_quick_slots" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnOpenDrawerShop"
-                        style="@style/Widget.Material3.Button.TextButton"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:minHeight="48dp"
-                        android:text="@string/shop_panel_title"
-                        android:visibility="gone" />
+                        android:orientation="vertical">
 
-                </LinearLayout>
+                        <include layout="@layout/game_quick_slots" />
 
-            </ScrollView>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOpenDrawerShop"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:minHeight="48dp"
+                            android:text="@string/shop_panel_title"
+                            android:visibility="gone" />
 
-        </LinearLayout>
+                    </LinearLayout>
 
-        <FrameLayout
-            android:id="@+id/gameControlsHost"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layoutDirection="ltr" />
+                </io.github.suzakuinayaka.weirdtetris.ui.game.GameSidePanel>
 
-    </io.github.suzakuinayaka.weirdtetris.ui.game.LandscapeGameLayout>
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/gameControlsHost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layoutDirection="ltr" />
+
+        </io.github.suzakuinayaka.weirdtetris.ui.game.LandscapeGameLayout>
+
+        <include layout="@layout/gesture_hints" />
+
+    </FrameLayout>
 
     <ScrollView
         android:layout_width="288dp"

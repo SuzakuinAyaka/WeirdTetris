@@ -13,6 +13,7 @@ import androidx.core.view.isNotEmpty
 import androidx.core.view.size
 import androidx.drawerlayout.widget.DrawerLayout
 import io.github.suzakuinayaka.weirdtetris.R
+import io.github.suzakuinayaka.weirdtetris.ui.game.GameActivity
 
 object UiUtils {
     fun isTablet(activity: Activity): Boolean {
@@ -20,7 +21,7 @@ object UiUtils {
     }
 
     fun enforceOrientation(activity: Activity) {
-        if (isTablet(activity)) {
+        if (isTablet(activity) || activity is GameActivity) {
             activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
         } else {
             activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)

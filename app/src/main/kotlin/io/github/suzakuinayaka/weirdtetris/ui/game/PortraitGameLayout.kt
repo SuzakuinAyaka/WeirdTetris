@@ -28,6 +28,12 @@ internal class PortraitGameLayout(context: Context, attrs: AttributeSet) : ViewG
     private val boardGap get() = dp(4)
     private val quickSlotsHeight get() = if (quickSlots.isGone) 0 else quickSlots.measuredHeight + dp(8)
 
+    var gestureMode = false
+        set(value) {
+            field = value
+            requestLayout()
+        }
+
     var controlHeight = GameControlHeight.RAISED
         set(value) {
             if (field == value) return
@@ -64,7 +70,7 @@ internal class PortraitGameLayout(context: Context, attrs: AttributeSet) : ViewG
         val sidebarWithGap = dp(88f * resources.configuration.fontScale.coerceAtLeast(1f)) + cardGap
         val sidebarWidth = sidebarWithGap - cardGap
         var sideHeight = 0
-        sidebar = GameLayoutSizing.sidebarFits(contentWidth, sidebarWithGap, referenceHeight)
+        sidebar = !gestureMode && GameLayoutSizing.sidebarFits(contentWidth, sidebarWithGap, referenceHeight)
         if (sidebar) {
             cards.forEach { it.measure(exact(sidebarWidth), unspecified()) }
             sideHeight = cards.sumOf { it.measuredHeight } + cardGap * 2
@@ -74,7 +80,8 @@ internal class PortraitGameLayout(context: Context, attrs: AttributeSet) : ViewG
 
         val boardWidth = if (sidebar) contentWidth - sidebarWithGap else contentWidth
         val boardRoom = if (sidebar) playHeight else (playHeight - headerHeight).coerceAtLeast(0)
-        val placement = GameLayoutSizing.placeControls(
+        val placement = if (gestureMode) GameLayoutSizing.Placement(0, boardRoom)
+        else GameLayoutSizing.placeControls(
             boardRoom, referenceHeight, if (sidebar) sideHeight else 0, controlHeight, density,
             GameLayoutSizing.boardHeightAtWidth(boardWidth)
         )

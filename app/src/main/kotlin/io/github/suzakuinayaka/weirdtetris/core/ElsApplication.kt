@@ -7,7 +7,7 @@ import com.google.android.material.color.DynamicColorsOptions
 class ElsApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        AppSettingsManager.initializeThemeStyle(this)
+        AppSettingsManager.initializeDefaults(this)
         AppSettingsManager.applyNightMode(this)
         AppSettingsManager.applyLocale(this)
         val options = DynamicColorsOptions.Builder()

@@ -300,17 +300,14 @@ class ModeSelectionActivity : BaseActivity() {
             R.string.game_controls_left_handed
         else
             R.string.game_controls_right_handed
-        val stateRes = if (AppSettingsManager.areBoardGesturesEnabled(this))
-            R.string.state_on
-        else
-            R.string.state_off
-        tvGameControlsSummary.setText(
-            getString(
-                R.string.game_controls_summary,
-                getString(styleRes),
-                getString(R.string.game_board_gestures_state, getString(stateRes))
-            )
-        )
+        val gestures = AppSettingsManager.areBoardGesturesEnabled(this)
+        val mode = if (gestures) R.string.game_board_gestures else R.string.gesture_buttons
+        val detail = if (!gestures) styleRes else when (AppSettingsManager.sensitivity(this)) {
+            AppSettingsManager.Sensitivity.LOW -> R.string.gesture_low
+            AppSettingsManager.Sensitivity.STANDARD -> R.string.gesture_standard
+            AppSettingsManager.Sensitivity.HIGH -> R.string.gesture_high
+        }
+        tvGameControlsSummary.text = getString(R.string.game_controls_summary, getString(mode), getString(detail))
     }
 
     private fun showGameControlsDialog() {
